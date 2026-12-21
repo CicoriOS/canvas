@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { UsageEntry } from "../src/core/settings";
 import type { MessageKey } from "../src/i18n";
-import { en } from "../src/i18n/en";
-import { zh } from "../src/i18n/zh";
+import en from "@cicorios/i18n/messages/en/canvas.json";
+import zh from "@cicorios/i18n/messages/zh-Hans/canvas.json";
 import { searchSettings } from "../src/desktop/settings/schema";
 import { alignUsageSeries, groupUsage, shouldOverlayLocalUsage, sumUsage, usageWindow } from "../src/desktop/settings/usage";
 const chinese = (k: MessageKey) => zh[k];

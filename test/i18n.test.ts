@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
-import { en } from "../src/i18n/en";
+import en from "@cicorios/i18n/messages/en/canvas.json";
+import zh from "@cicorios/i18n/messages/zh-Hans/canvas.json";
 import { setCanvasRegion, setLocale, t } from "../src/i18n";
-import { zh } from "../src/i18n/zh";
 
 test("both languages define the same keys and the same placeholders", () => {
   expect(Object.keys(en).sort()).toEqual(Object.keys(zh).sort());

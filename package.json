@@ -14,6 +14,7 @@
     "dev": "vite",
     "desktop": "node scripts/dev-desktop.mjs",
     "build": "vite build",
+    "build:connect": "vite build --mode connect",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "build:desktop": "vite build --mode desktop --base=./",
@@ -44,6 +45,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@cicorios/i18n": "0.1.0",
     "@fontsource-variable/noto-sans-sc": "^5.3.1",
     "@jsquash/jpeg": "^1.6.0",
     "cn-fontsource-975-maru-sc-regular": "^1.0.1",

@@ -1,9 +1,9 @@
 import { Bell, Bot, Cable, Cpu, Gauge, Network, RefreshCw, Settings, ShieldCheck, Sparkles, Sun } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import canvasZh from "@cicorios/i18n/messages/zh-Hans/canvas.json";
 import type { MessageKey, t as translate } from "../../i18n";
-import { settingsZh } from "../../i18n/settings.zh";
 
-type Key = keyof typeof settingsZh;
+type Key = keyof typeof canvasZh;
 /** A setting: `set.row.<id>` is its name and `set.row.<id>.d` its help, both required by the type of the strings. */
 export type RowId = Exclude<Extract<Key, `set.row.${string}`>, `${string}.d`>;
 export type OptId = Extract<Key, `set.opt.${string}`>;
@@ -13,7 +13,7 @@ export type PageId = "usage" | "general" | "appearance" | "notifications" | "mod
 
 export type Value = boolean | number | string;
 /** A choice is a translated `set.opt.*` key, or text shown as it is (model names, "100%"). */
-export const isOpt = (choice: string): choice is OptId => choice in settingsZh;
+export const isOpt = (choice: string): choice is OptId => choice.startsWith("set.opt.") && choice in canvasZh;
 
 export type Control =
   | { kind: "toggle"; value: boolean }

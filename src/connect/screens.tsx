@@ -9,7 +9,7 @@ export function Page({ children }: { children: ReactNode }) {
       <main className="connect-card">
         <header className="connect-card-header">
           <div className="connect-brand">
-            <img src={`${import.meta.env.BASE_URL}cgs-logo.svg`} alt="" width={24} height={24} />
+            <img src={`${import.meta.env.BASE_URL}canvas-cicori.svg`} alt="" width={24} height={24} />
             <span>Cicori Conduit</span>
           </div>
         </header>

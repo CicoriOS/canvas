@@ -7,7 +7,7 @@ import { initialState } from "../../src/core/reducer";
 import type { Actions, Client, ClientState, DesktopAutoMode, ModelPicker, ThinkingLevel } from "../../src/core/types";
 import { AgentsPanel } from "../../src/desktop/settings/AgentsPanel";
 import { setLocale, t } from "../../src/i18n";
-import { zh } from "../../src/i18n/zh";
+import zh from "@cicorios/i18n/messages/zh-Hans/canvas.json";
 import { ClientProvider } from "../../src/ui/client-context";
 import { Composer } from "../../src/ui/composer/Composer";
 import { ModelPopover } from "../../src/ui/composer/ModelPopover";

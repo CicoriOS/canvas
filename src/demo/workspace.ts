@@ -97,7 +97,7 @@ const WEB_FILES: Record<string, DemoFile> = {
   "src/lib/legacy-auth.ts": { head: lines("// 旧的登录实现，已被 validators 取代。", "export const legacyCheck = (v: string) => v.length > 0;") },
   // Session "首屏加载优化" edits this one while it runs: it starts clean and turns up in the Git panel live.
   "src/ui/transcript/tools/highlight.ts": { head: HIGHLIGHT_HEAD, text: HIGHLIGHT_HEAD },
-  "public/cgs-logo.svg": { image: LOGO, head: "(image)", text: "(image)" },
+  "public/canvas-cicori.svg": { image: LOGO, head: "(image)", text: "(image)" },
 };
 
 const API_FILES: Record<string, DemoFile> = {

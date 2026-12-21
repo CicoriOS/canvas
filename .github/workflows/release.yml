@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  packages: read
 
 jobs:
   build:
@@ -55,6 +56,8 @@ jobs:
       - run: bun install --frozen-lockfile
         working-directory: coda
       - run: bun install --frozen-lockfile
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Typecheck (macOS arm64)
         if: matrix.target == 'macos-arm64'
         run: |

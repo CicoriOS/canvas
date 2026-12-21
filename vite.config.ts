@@ -5,7 +5,7 @@ import { defineConfig } from "vitest/config";
 
 // One source, two products (ADR 0032): `vite build` -> web dist; `vite build --mode connect` -> remote `/conduit` SPA.
 // Public assets copied by Vite keep their source mode; ensure built dist trees stay world-readable (0755/0644)
-// so packaged containers, AppImages, and reverse proxies never serve 403/404 for cgs-logo.svg.
+// so packaged containers, AppImages, and reverse proxies never serve 403/404 for canvas-cicori.svg.
 function normalizeOutputPermissions(outDir: string) {
   return {
     name: "normalize-output-permissions",

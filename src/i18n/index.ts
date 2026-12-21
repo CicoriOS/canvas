@@ -1,13 +1,18 @@
+import { createI18n, matchLocale, type I18n } from "@cicorios/i18n";
+import canvasEn from "@cicorios/i18n/messages/en/canvas.json";
+import canvasZh from "@cicorios/i18n/messages/zh-Hans/canvas.json";
 import { useSyncExternalStore } from "react";
 import { desktop } from "../ui/desktop";
-import { en } from "./en";
-import { type MessageKey, zh } from "./zh";
 
+export type MessageKey = keyof typeof canvasZh;
 export type Locale = "zh" | "en";
 export type LocalePreference = Locale | "system";
-export type { MessageKey };
 
-const DICTIONARIES: Record<Locale, Record<MessageKey, string>> = { zh, en };
+const MESSAGES = { "zh-Hans": canvasZh, en: canvasEn } as const;
+const I18N: Record<Locale, I18n> = {
+  zh: createI18n({ locale: "zh-Hans", messages: MESSAGES, fallback: "en", strict: true }),
+  en: createI18n({ locale: "en", messages: MESSAGES, fallback: "zh-Hans", strict: true }),
+};
 
 const STORAGE_KEY = "cgs.locale";
 function storedLocale(): LocalePreference {
@@ -24,7 +29,7 @@ let preference = storedLocale();
 const resolveLocale = (): Locale => {
   if (preference !== "system") return preference;
   const lang = desktop?.systemLocale || globalThis.navigator?.language;
-  return !lang || /^zh(?:[-_]|$)/i.test(lang) ? "zh" : "en";
+  return matchLocale(lang) === "en" ? "en" : "zh";
 };
 let current = resolveLocale();
 const listeners = new Set<() => void>();
@@ -86,9 +91,13 @@ export function useLocalePreference(): LocalePreference {
 
 /** Translates `key`, filling `{name}` placeholders. Not reactive: components use `useT` so they re-render on a language change. */
 export function t(key: MessageKey, params?: Record<string, string | number>): string {
-  const template = DICTIONARIES[current][mainland && key === "instant.rechargeRequired" ? "instant.unavailable" : key];
-  const text = mainland ? template.replaceAll("Cicori Canvas", canvasName()) : template;
-  return params ? text.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m)) : text;
+  const resolvedKey = mainland && key === "instant.rechargeRequired" ? "instant.unavailable" : key;
+  return I18N[current].t(resolvedKey, {
+    ...params,
+    brand: canvasName(),
+    core: "Cicori Coda",
+    product: "Cicori Conduit",
+  });
 }
 
 export const subscribeLocale = (cb: () => void) => (listeners.add(cb), () => listeners.delete(cb));

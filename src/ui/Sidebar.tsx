@@ -168,7 +168,7 @@ export function Sidebar({ onAddWorkspace, onNavigate, onOpenSettings, tabs }: { 
   return (
     <aside id="sidebar" data-drop={desktop && !tabs?.remote ? WORKSPACE_DROP : undefined}>
       <div className="brand">
-        <img src={`${import.meta.env.BASE_URL}${import.meta.env.MODE === "connect" ? "cgs-logo.svg" : account?.isChinaMainland ? "canvas-cubegarden.svg" : "canvas-cicori.svg"}`} alt="" width={30} height={30} />
+        <img src={`${import.meta.env.BASE_URL}${account?.isChinaMainland ? "canvas-cubegarden.svg" : "canvas-cicori.svg"}`} alt="" width={30} height={30} />
         <span>{import.meta.env.MODE === "connect" ? t("app.title") : account?.isChinaMainland ? "画卷" : "Cicori Canvas"}</span>
       </div>
       {!readOnly && (

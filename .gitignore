@@ -1,0 +1,11 @@
+node_modules/
+/dist/
+vendor/
+.cgs-channel-test/
+*.log
+dist-connect/
+dist-desktop/
+
+/build/win-bundle/
+/build/canvas/
+/crash-reporter/target/

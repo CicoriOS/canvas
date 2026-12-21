@@ -1,0 +1,54 @@
+// `bun run desktop`: Vite dev server (HMR) plus an Electron window on it. Edits under src/ show up in the window at once; closing it stops both.
+import { spawn } from "node:child_process";
+import { statSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import electron from "electron";
+import { createServer, normalizePath } from "vite";
+import { resolveSidecarCommand } from "../desktop/platform.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const lockfile = normalizePath(path.join(root, "bun.lock"));
+// `bun run desktop` opens the demo backend; `--real` (or CICORI_DESKTOP_REAL=1) opens the page without `?demo`, so
+// window.cgsDesktop.host drives the real sidecar (ADR 0046 §8). CICORI_BIN / CICORI_SIDECAR come from the environment.
+const real = process.argv.includes("--real") || process.env.CICORI_DESKTOP_REAL === "1";
+if (real) {
+  const spec = resolveSidecarCommand({ env: process.env });
+  if (spec.error) console.warn(`Cicori Canvas real backend: ${spec.error}\n${spec.log ?? ""}\nSet CICORI_BIN or CICORI_SIDECAR to point the shell at a Coda install.`);
+  else console.log(`Cicori Canvas real backend: ${spec.source === "env" ? "CICORI_SIDECAR" : "coda"} -> ${[spec.command, ...spec.args].join(" ")}`);
+}
+const server = await createServer({
+  root,
+  mode: "desktop",
+  server: { host: "127.0.0.1", port: 5173 },
+  plugins: [{
+    name: "cgs-desktop-refresh-dependencies",
+    async hotUpdate({ file, server }) {
+      if (file !== lockfile || this.environment.name !== "client") return;
+      // Bun installs before writing the lockfile. Clear cached resolutions (including misses)
+      // once the dependencies are in place. Vite reloads the window when its socket reconnects.
+      await server.restart();
+      return [];
+    },
+  }],
+});
+await server.listen();
+const base = server.resolvedUrls?.local[0];
+if (!base) throw new Error("Vite did not report its address");
+console.log(`Cicori Canvas dev shell: Vite on ${base}`);
+
+// Linux: Chromium's sandbox helper must be root-owned and setuid. A dev checkout rarely has that; without it Electron refuses to start.
+const args = [path.join(root, "desktop/main.mjs")];
+if (process.platform === "linux") {
+  const helper = statSync(path.join(path.dirname(String(electron)), "chrome-sandbox"));
+  if (helper.uid !== 0 || (helper.mode & 0o4000) === 0) args.push("--no-sandbox");
+}
+
+const url = real ? base : `${base}?demo`;
+const child = spawn(String(electron), args, { stdio: "inherit", env: { ...process.env, CICORI_DEV_URL: url } });
+const stop = async (code) => {
+  await server.close();
+  process.exit(code ?? 0);
+};
+child.on("exit", stop);
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => child.kill(signal));

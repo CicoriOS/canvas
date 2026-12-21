@@ -1,0 +1,47 @@
+/* Text for the model, not the user: a pale yellow card, folded (ADR 0037). */
+.notice { margin: 6px 0; border: 1px solid #ecdf9f; border-radius: 10px; background: #fff9d9; color: #6a5a14; font-size: 13px; }
+.notice > summary { display: flex; align-items: center; gap: 8px; padding: 4px 10px; cursor: pointer; list-style: none; }
+.notice > summary::-webkit-details-marker { display: none; }
+.notice > summary::after { content: "›"; margin-inline-start: auto; transition: transform .15s; }
+.notice[open] > summary::after { transform: rotate(90deg); }
+.nt-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nt-body { padding: 0 10px 8px; max-height: 40vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: 12px; line-height: 1.5; }
+:root[data-theme="dark"] .notice { border-color: #5b5122; background: #302c17; color: #d8c982; }
+
+/* Where the conversation was compacted, and the edge of the history that has older turns behind it (ADR 0042). */
+.compaction { margin: 14px 0; border-block: 1px dashed var(--line); color: var(--muted); font-size: 13px; }
+.compaction > summary { display: flex; align-items: center; gap: 8px; padding: 6px 2px; cursor: pointer; list-style: none; }
+.compaction > summary::-webkit-details-marker { display: none; }
+.compaction > summary::after { content: "›"; margin-inline-start: auto; transition: transform .15s; }
+.compaction[open] > summary::after { transform: rotate(90deg); }
+.compaction .i { width: 15px; height: 15px; flex: none; }
+.compaction-body { padding: 4px 2px 10px; color: var(--text); }
+.history-edge { box-sizing: border-box; height: 44px; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.history-edge button { border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text); padding: 4px 12px; font: inherit; cursor: pointer; }
+.history-edge button:hover:not(:disabled) { background: var(--hover); }
+.history-edge button:disabled { opacity: .6; cursor: default; }
+
+/* Safeguard security audit, redaction, and secret-slot cards (ADR 0059). */
+.sg-card { margin: 8px 0; border: 1px solid color-mix(in srgb, var(--ok) 32%, var(--line)); border-radius: 12px; background: color-mix(in srgb, var(--ok) 8%, var(--surface2)); color: var(--text); font-size: 13px; }
+.sg-card[data-tone="warn"] { border-color: color-mix(in srgb, var(--warning) 45%, var(--line)); background: color-mix(in srgb, var(--warning) 10%, var(--surface2)); }
+.sg-card[data-tone="err"] { border-color: var(--err-line); background: color-mix(in srgb, var(--danger) 7%, var(--surface2)); }
+.sg-card > summary { display: flex; align-items: center; gap: 8px; padding: 6px 12px; cursor: pointer; list-style: none; }
+.sg-card > summary::-webkit-details-marker { display: none; }
+.sg-card > summary::after { content: "›"; margin-inline-start: auto; transition: transform .15s; color: var(--muted); }
+.sg-card[open] > summary::after { transform: rotate(90deg); }
+.sg-card > summary .i { width: 15px; height: 15px; flex: none; color: var(--ok); }
+.sg-card[data-tone="warn"] > summary .i { color: var(--warning); }
+.sg-card[data-tone="err"] > summary .i { color: var(--danger); }
+.sg-title { font-weight: 600; white-space: nowrap; }
+.sg-reason { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12.5px; }
+.sg-body { padding: 4px 12px 10px; border-top: 1px solid color-mix(in srgb, var(--line) 75%, transparent); display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.sg-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.sg-lab { color: var(--muted); font-size: 12px; flex: none; }
+.sg-mono { font-family: var(--mono); font-size: 12px; }
+.sg-note { color: var(--muted); font-size: 12px; }
+.sg-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.sg-tag { display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); font-family: var(--mono); font-size: 11.5px; color: var(--ink2); }
+.sg-preview pre { margin: 4px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--code); font: 12px/1.45 var(--mono); max-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+.sg-slot-box, .sg-slots { display: flex; flex-direction: column; gap: 6px; }
+.sg-slot-row { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.sg-slot-row[data-occupied="0"] { color: var(--faint); }

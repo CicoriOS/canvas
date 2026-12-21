@@ -1,0 +1,213 @@
+{
+  "name": "@cicori/canvas",
+  "productName": "Cicori Canvas",
+  "version": "1.0.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "main": "desktop/main.mjs",
+  "archiveBaseUrl": "https://dl.ai.cubegarden.cn",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "desktop": "node scripts/dev-desktop.mjs",
+    "build": "vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "build:desktop": "vite build --mode desktop --base=./",
+    "dist:linux": "bun run build:crash-reporter && bun run build:desktop && electron-builder --linux AppImage --x64 --publish never",
+    "dist:linux:whale": "bun scripts/build-whale-appimage.mjs",
+    "dist:mac": "bun run build:crash-reporter && bun run build:desktop && electron-builder --mac dmg --arm64 --publish never",
+    "dist:win": "bun scripts/canvas-icons.mjs && bun scripts/fetch-win-bundle.mjs && bun scripts/build-win-sandbox.mjs && bun run build:crash-reporter && bun run build:desktop && electron-builder --win --x64 --publish never",
+    "build:crash-reporter": "cargo build --manifest-path crash-reporter/Cargo.toml --release",
+    "smoke:desktop": "xvfb-run -a electron test/desktop/smoke/main.mjs --no-sandbox",
+    "smoke:desktop-plugins": "xvfb-run -a electron test/desktop/plugins-smoke.mjs --no-sandbox",
+    "e2e:desktop": "bun run build:desktop && xvfb-run -a electron test/e2e/main.mjs --no-sandbox"
+  },
+  "devDependencies": {
+    "@resvg/resvg-wasm": "2.6.2",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "bun-types": "1.4.4",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "fake-indexeddb": "^6.2.8",
+    "linkedom": "^0.18.15",
+    "react": "19",
+    "react-dom": "19",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-sc": "^5.3.1",
+    "@jsquash/jpeg": "^1.6.0",
+    "cn-fontsource-975-maru-sc-regular": "^1.0.1",
+    "electron-updater": "^6.8.11",
+    "highlight.js": "^11.12.0",
+    "katex": "^0.19.1",
+    "lucide-react": "^1.82.0",
+    "mermaid": "^12.3.0"
+  },
+  "bunInstall": {
+    "version": "1.4.4",
+    "sha256": {
+      "bun-linux-x64": "bf8ccbfb2b0b80159e0f9a6d15c55317add8077534dbc6130a3edb52fccb395c",
+      "bun-linux-x64-baseline": "e0446eb55995772eb9894bebae9a6be368d985a8b9271ee124486f9946eedd76",
+      "bun-linux-aarch64": "baa6bb36f51d6e58561e02bbea825038a9df454f673d6d776e8bbf86f8c7850e",
+      "bun-darwin-x64": "50a3491f73abc2fe81673171a85762d3bc2cc1680ccecadd983de99adf77977e",
+      "bun-darwin-x64-baseline": "d4a155adfbfd09155eb3ba05c9e3a544f39297d7a68616d3c7759f67ab5c47dc",
+      "bun-darwin-aarch64": "c240d7f0ccb90c263a849fcdb09b7ee62630d921348ed6aafda86b9d577bc510",
+      "bun-windows-x64": "cd2c0fccc78f3ede1f50ca827a15f063eda13d4d150a3d0674f4f6e323d864a5",
+      "bun-windows-x64-baseline": "0f20ce6674d4f2dbcc8c5d59fdf99f7ba45f8c3b367e0f5781cbfa30a1c78d99"
+    }
+  },
+  "windowsBundle": {
+    "bun": {
+      "asset": "bun-windows-x64-baseline",
+      "entry": "bun-windows-x64-baseline/bun.exe",
+      "exeSha256": "cb1d8e6564e655e49d30cead359750a1cbbd12f42651caa4b62244d7bd93c244"
+    },
+    "aria2": {
+      "version": "1.37.0",
+      "zipSha256": "67d015301eef0b612191212d564c5bb0a14b5b9c4796b76454276a4d28d9b288",
+      "entry": "aria2-1.37.0-win-64bit-build1/aria2c.exe",
+      "exeSha256": "be2099c214f63a3cb4954b09a0becd6e2e34660b886d4c898d260febfe9d70c2",
+      "urls": [
+        "https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip",
+        "https://gh-proxy.com/https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip",
+        "https://ghproxy.net/https://github.com/aria2/aria2/releases/download/release-1.37.0/aria2-1.37.0-win-64bit-build1.zip"
+      ]
+    }
+  },
+  "build": {
+    "appId": "com.cicori.cgs-desktop",
+    "productName": "Cicori Canvas",
+    "executableName": "cgs-desktop",
+    "directories": {
+      "output": "dist-desktop"
+    },
+    "files": [
+      "package.json",
+      "desktop/**/*",
+      "dist/**/*"
+    ],
+    "asar": true,
+    "asarUnpack": [
+      "desktop/plugins/**/*",
+      "desktop/runtime/**/*"
+    ],
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "CicoriOS",
+        "repo": "canvas",
+        "releaseType": "release"
+      }
+    ],
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Development",
+      "artifactName": "Cicori-Canvas-${version}-${arch}.${ext}",
+      "icon": "public/canvas-cicori.svg",
+      "extraResources": [
+        {
+          "from": "crash-reporter/target/release/cgs-crash-reporter",
+          "to": "cgs-crash-reporter"
+        }
+      ]
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.developer-tools",
+      "artifactName": "Cicori-Canvas-${version}-${arch}.${ext}",
+      "icon": "public/canvas-cicori.svg",
+      "identity": null,
+      "notarize": false,
+      "extraResources": [
+        { "from": "public/canvas-cicori.svg", "to": "canvas-cicori.svg" },
+        { "from": "public/canvas-cubegarden.svg", "to": "canvas-cubegarden.svg" },
+        {
+          "from": "crash-reporter/target/release/cgs-crash-reporter",
+          "to": "cgs-crash-reporter"
+        }
+      ]
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Cicori-Canvas-Setup-${version}.${ext}",
+      "icon": "build/canvas/cicori/icon.ico",
+      "extraResources": [
+        { "from": "build/canvas/cicori/icon.ico", "to": "canvas-cicori.ico" },
+        { "from": "build/canvas/cubegarden/icon.ico", "to": "canvas-cubegarden.ico" },
+        {
+          "from": "build/win-bundle/bun.exe",
+          "to": "tools/bun.exe"
+        },
+        {
+          "from": "build/win-bundle/aria2c.exe",
+          "to": "tools/aria2c.exe"
+        },
+        {
+          "from": "build/win-bundle/COPYING",
+          "to": "tools/COPYING"
+        },
+        {
+          "from": "build/win-bundle/ARIA2-NOTICE.txt",
+          "to": "tools/ARIA2-NOTICE.txt"
+        },
+        {
+          "from": "build/win-sandbox/cgs-plugin-sandbox.exe",
+          "to": "tools/cgs-plugin-sandbox.exe"
+        },
+        {
+          "from": "crash-reporter/target/release/cgs-crash-reporter.exe",
+          "to": "cgs-crash-reporter.exe"
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "include": "build/installer.nsh",
+      "installerIcon": "build/canvas/cicori/icon.ico",
+      "uninstallerIcon": "build/canvas/cicori/icon.ico",
+      "installerLanguages": [
+        "en_US",
+        "zh_CN"
+      ],
+      "multiLanguageInstaller": true,
+      "displayLanguageSelector": false,
+      "allowElevation": false,
+      "packElevateHelper": false
+    }
+  },
+  "description": "Cicori Canvas: software development, agents and multimedia creation",
+  "author": "Cicori"
+}

@@ -1,0 +1,88 @@
+name: Package Desktop
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: linux-x64
+            runner: ubuntu-latest
+            script: dist:linux
+            files: |
+              dist-desktop/*.AppImage
+              dist-desktop/latest-linux.yml
+          - target: windows-x64
+            runner: windows-latest
+            script: dist:win
+            files: |
+              dist-desktop/*.exe
+              dist-desktop/*.exe.blockmap
+              dist-desktop/latest.yml
+          - target: macos-arm64
+            runner: macos-latest
+            script: dist:mac
+            files: dist-desktop/*.dmg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      # The web client shares the connect wire library with Coda (ADR 0036); the build resolves it from this checkout.
+      - uses: actions/checkout@v4
+        with:
+          repository: CicoriOS/coda
+          path: coda
+      - run: bun install --frozen-lockfile
+        working-directory: coda
+      - run: bun install --frozen-lockfile
+      - name: Typecheck (macOS arm64)
+        if: matrix.target == 'macos-arm64'
+        run: |
+          # tsconfig.json resolves @cgs/wire from the sibling checkout.
+          ln -s "$GITHUB_WORKSPACE/coda" ../coda
+          bun --bun run typecheck
+      - name: Unit tests (macOS arm64)
+        if: matrix.target == 'macos-arm64'
+        run: bun --bun run test
+      - run: bun run ${{ matrix.script }}
+        env:
+          CODA_DIR: coda
+      # dist:win compiles the launcher before this probe runs. Electron is not involved in either probe.
+      - name: Require the native plugin sandbox probe and host regression
+        if: matrix.target == 'macos-arm64' || matrix.target == 'windows-x64'
+        env:
+          CGS_TEST_REQUIRE_PLUGIN_SANDBOX: "1"
+        run: npm test -- test/desktop/plugin-installer.test.mjs -t "isolated worker|failed sandbox|broker refuses"
+      - name: Capture macOS layout smoke screenshots
+        if: matrix.target == 'macos-arm64'
+        timeout-minutes: 2
+        run: node node_modules/electron/cli.js test/desktop/smoke/macos-capture.mjs
+      - uses: actions/upload-artifact@v4
+        if: matrix.target == 'macos-arm64'
+        with:
+          name: macos-smoke-screenshots
+          path: dist-desktop/macos-smoke/*.png
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cgs-desktop-${{ matrix.target }}
+          path: ${{ matrix.files }}
+          if-no-files-found: error
+          compression-level: 0

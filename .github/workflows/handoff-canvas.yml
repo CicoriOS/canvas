@@ -1,0 +1,68 @@
+name: Mirror the verified Canvas release to the legacy desktop repository
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the verified assets on the pre-existing v1.0.0 tag
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.repository == 'CicoriOS/cgs-desktop' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: '1.4.4'
+      - name: Verify the new source, archive, update manifests and all installer digests
+        run: |
+          set -euo pipefail
+          repo=CicoriOS/canvas
+          gh release view v1.0.0 -R "$repo" --json isDraft,isPrerelease,assets > release.json
+          jq -e '(.isDraft or .isPrerelease) | not' release.json
+          gh release download v1.0.0 -R "$repo" -D out
+          curl -fsS https://dl.ai.cubegarden.cn/repos/CicoriOS/canvas/releases/latest > archive.json
+          bun -e '
+            const {assets} = await Bun.file("release.json").json();
+            const archive = await Bun.file("archive.json").json();
+            if (archive.tag_name !== "v1.0.0") throw Error("Archive not current");
+            for (const {name, digest} of assets) {
+              if (!archive.assets.some(a => a.name === name)) throw Error("Missing archived asset: " + name);
+              const hash = new Bun.CryptoHasher("sha256").update(await Bun.file("out/" + name).arrayBuffer()).digest("hex");
+              if (digest !== "sha256:" + hash) throw Error(name);
+            }
+            for (const [manifest,ext] of [["latest.yml", ".exe"], ["latest-linux.yml", ".AppImage"]]) {
+              const info = Bun.YAML.parse(await Bun.file("out/" + manifest).text());
+              if (info.version !== "1.0.0" || !info.files.some(f => f.url.endsWith(ext))) throw Error(manifest);
+              for (const f of info.files) {
+                const data = await Bun.file("out/" + decodeURIComponent(f.url)).arrayBuffer();
+                if (new Bun.CryptoHasher("sha512").update(data).digest("base64") !== f.sha512) throw Error(f.url);
+              }
+            }
+            for (const suffix of [".dmg", ".exe.blockmap"]) if (!assets.some(a => a.name.endsWith(suffix))) throw Error(suffix);
+          '
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-canvas
+          path: out/*
+          compression-level: 0
+  publish:
+    needs: verify
+    if: inputs.publish
+    environment: legacy-release
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-canvas
+          path: out
+      - run: gh release create v1.0.0 out/* --verify-tag --latest --title 'Cicori Canvas 1.0.0' --notes 'Updates continue at https://github.com/CicoriOS/canvas'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

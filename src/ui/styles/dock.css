@@ -1,0 +1,108 @@
+/* The checklist is shared by the dock and the todo tool result. */
+#dock, .todo-list { --todo-accent: #006e6b; --todo-mark-ink: #fff; }
+:root[data-theme="dark"] :is(#dock, .todo-list) { --todo-accent: #75d4ce; --todo-mark-ink: #152c2b; }
+.todo-list { padding: 8px; border-radius: 9px; background: color-mix(in srgb, var(--todo-accent) 9%, var(--surface)); }
+.todo-phase + .todo-phase { margin-block-start: 12px; }
+.todo-phase-name { padding: 2px 4px 6px; color: var(--todo-accent); font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.todo-phase ul { display: grid; gap: 4px; list-style: none; margin: 0; padding: 0; }
+.todo-item { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: start; gap: 10px; min-height: 44px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-size: 14px; line-height: 1.4; }
+.todo-mark { display: grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--muted); border-radius: 50%; color: var(--muted); }
+.todo-mark .i { width: 13px; height: 13px; stroke-width: 2.4; }
+.todo-text { overflow-wrap: anywhere; }
+.todo-phase .todo-steps { grid-column: 2 / -1; margin-inline-start: 8px; padding-inline-start: 12px; border-inline-start: 1px solid var(--line); }
+.todo-steps li { display: flex; align-items: start; gap: 8px; padding: 3px 0; font-size: 13px; overflow-wrap: anywhere; }
+.todo-steps li[data-done="true"] > span:last-child { color: var(--muted); text-decoration: line-through; }
+.todo-step-mark { display: grid; place-items: center; flex: none; width: 15px; height: 15px; margin-block-start: 2px; border: 1px solid currentColor; border-radius: 50%; color: var(--todo-accent); }
+.todo-step-mark .i { width: 10px; height: 10px; }
+.todo-state { color: var(--muted); font-size: 11.5px; line-height: 20px; white-space: nowrap; }
+.todo-item[data-state="in_progress"] { border-color: color-mix(in srgb, var(--todo-accent) 42%, var(--line)); }
+.todo-item[data-state="in_progress"] :is(.todo-mark, .todo-state) { border-color: var(--todo-accent); color: var(--todo-accent); }
+.todo-item[data-state="in_progress"] .todo-mark::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.todo-item[data-state="completed"] .todo-mark { border-color: var(--todo-accent); background: var(--todo-accent); color: var(--todo-mark-ink); }
+.todo-item[data-state="completed"] .todo-text { color: var(--muted); text-decoration: line-through; }
+.todo-item[data-state="abandoned"] .todo-text { color: var(--muted); }
+/* The circle already distinguishes these two states visually. Keep the words in the accessibility tree. */
+.todo-item:is([data-state="pending"], [data-state="completed"]) .todo-state { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* The dock sits outside the transcript scroller so opening a drawer cannot add to its scroll height (ADR 0087 §5). */
+#dock { padding: 0 24px 6px; }
+.dock-shell { position: relative; max-width: var(--composer-w); margin: 0 auto; }
+.dock-bar { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.dock-pill { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; max-width: min(300px, 100%); padding: 3px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 12px; }
+.dock-pill:is(:hover, [aria-expanded="true"]) { background: var(--hover); }
+.dock-pill .i { flex: none; width: 14px; height: 14px; }
+.dock-pill[data-dock="todo"] .i { color: var(--todo-accent); }
+.dock-label { font-weight: 600; }
+.dock-label:has(+ .dock-detail) { flex-shrink: 0; max-width: 65%; }
+.dock-detail { color: var(--muted); font-variant-numeric: tabular-nums; }
+:is(.dock-label, .dock-detail, .dock-title, .sub-name, .sub-agent) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock-pill:focus-visible, .dock-drawer :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.dock-drawer { position: absolute; z-index: 1; inset-inline: 0; bottom: calc(100% + 4px); border: 1px solid var(--line); border-radius: 13px; background: var(--surface); box-shadow: 0 4px 22px rgb(0 0 0 / .14); font-size: 13px; }
+.dock-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 3px 8px 3px 12px; }
+.dock-title { font-weight: 600; }
+.dock-close { flex: none; width: 25px; height: 25px; border-radius: 7px; display: grid; place-items: center; color: var(--muted); }
+.dock-close:hover { background: var(--hover); color: var(--text); }
+.dock-close .i { width: 15px; height: 15px; }
+.dock-body { max-height: min(40dvh, 300px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-inline: 8px; margin-block-end: 8px; }
+.dock-drawer[data-drawer="todo"] .dock-body { max-height: min(40dvh, 146px); }
+.todo-compact { padding: 4px; }
+.todo-compact .todo-phase + .todo-phase { margin-block-start: 6px; }
+.todo-compact .todo-phase-name { padding-block: 1px 3px; }
+.todo-compact .todo-item { grid-template-columns: 16px minmax(0, 1fr) auto; gap: 6px; min-height: 28px; padding: 4px 6px; font-size: 12px; }
+.todo-compact .todo-mark { width: 16px; height: 16px; }
+.todo-compact .todo-mark .i { width: 11px; height: 11px; }
+.todo-compact .todo-state { font-size: 11px; line-height: 16px; }
+.todo-compact .todo-steps li { padding-block: 1px; font-size: 12px; }
+.dock-drawer[data-drawer="subagents"] .dock-body { max-height: min(32dvh, calc(2 * 28px + 4px)); }
+.sub-list { display: flex; flex-wrap: wrap; gap: 4px; }
+.sub-row { flex: none; display: inline-flex; align-items: center; gap: 5px; max-width: min(248px, 100%); height: 28px; padding: 0 8px; text-align: start; border: 1px solid var(--line); border-radius: 999px; background: var(--surface2); font-size: 12px; }
+.sub-row:hover { background: var(--hover); }
+.sub-name { font-weight: 600; }
+.sub-agent { color: var(--muted); max-width: 7em; }
+.sub-state { flex: none; color: var(--muted); white-space: nowrap; }
+.sub-row[data-status="failed"] .sub-state { color: var(--danger); }
+
+.run-card { display: grid; gap: 3px; padding: 0 4px; color: var(--muted); font-size: 12.5px; }
+.run-row { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; min-height: 20px; }
+.run-row b { color: var(--text); font-weight: 600; }
+.run-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.run-count { flex: none; color: var(--text); font-variant-numeric: tabular-nums; }
+.run-reason { flex-basis: 100%; overflow-wrap: anywhere; }
+.run-row.warn { color: var(--warning); }
+.run-close { flex: none; margin-inline-start: auto; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; color: inherit; }
+.run-close:hover { background: var(--hover); }
+.run-close .i { width: 12px; height: 12px; }
+
+.run-widget { overflow: hidden; border-radius: 8px; background: color-mix(in srgb, var(--todo-accent) 9%, var(--surface)); font-family: var(--font-round); line-height: 1.5; }
+.rw-body { padding: 6px 10px; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.rw-bar { height: 8px; background: color-mix(in srgb, var(--todo-accent) 16%, var(--surface)); }
+.rw-bar > i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--todo-accent); transition: width .3s ease; }
+
+/* Subagent sub-tabs live inside the active main tab (ADR 0070 §3): ~75% of the main tab scale, non-draggable, no `+`.
+   The row starts at the left like every other tab strip; only each label's text is centred. */
+#sub-tabs { flex: none; display: flex; align-items: flex-end; gap: 3px; min-height: 33px; padding: 5px 16px 0; border-bottom: 1px solid var(--line); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+#sub-tabs::-webkit-scrollbar { height: 0; }
+.sub-tab-group { flex: none; display: flex; align-items: center; border-radius: 7px 7px 0 0; }
+.sub-tab-group[data-active="true"], .sub-tab-main[aria-selected="true"] { background: var(--active); box-shadow: inset 0 -2px 0 var(--accent); }
+.sub-tab { display: inline-flex; align-items: center; justify-content: center; gap: 4.5px; height: 27px; min-width: 69px; max-width: 165px; padding: 0 4px 0 8px; color: var(--muted); font-size: 11px; white-space: nowrap; border-radius: 7px 0 0 0; user-select: none; }
+.sub-tab-group[data-active="true"] .sub-tab, .sub-tab-main[aria-selected="true"] { color: var(--text); }
+.sub-tab:hover { color: var(--text); background: var(--hover); }
+.sub-tab-main { flex: none; min-width: auto; padding-inline: 8px; border-radius: 7px 7px 0 0; }
+.sub-tab-main .i { width: 12px; height: 12px; }
+.sub-tab .ring.sm { width: 12px; height: 12px; --rim: 1.5px; }
+.sub-tab-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; }
+.sub-tab-x { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-inline-end: 2px; border-radius: 5px; color: var(--muted); }
+.sub-tab-x:hover { background: var(--hover); color: var(--text); }
+.sub-tab-x .i { width: 11px; height: 11px; }
+.sub-body { width: 100%; max-width: var(--chat-w); margin: 0 auto; padding: 8px 24px 24px; }
+.sub-note { margin: 8px 0; color: var(--muted); font-size: 13px; }
+.sub-prompt { margin: 4px 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface2); }
+.sub-prompt > summary { padding: 6px 10px; cursor: pointer; color: var(--muted); font-size: 13px; }
+.sub-prompt-text { padding: 0 10px 10px; max-height: 40vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+.sub-body > .sub-prompt-text { padding: 0; margin-bottom: 8px; }
+@media (max-width: 760px) {
+  #dock { padding-inline: 12px; }
+  #sub-tabs { padding-inline: 8px; }
+  .sub-tab { max-width: 128px; }
+  .sub-body { padding: 8px 14px 20px; }
+}

@@ -1,0 +1,39 @@
+# NOTICE
+
+Cicori Canvas
+Copyright (c) 2026 Cicori. All rights reserved.
+
+This repository is source-available under the terms in `LICENSE`. It is not
+open source. Viewing, cloning, local building, running tests, security review,
+personal evaluation, and preparing pull requests are permitted as described in
+`LICENSE`; commercial use, production or SaaS use, redistribution, competing
+products, and AI/ML training are prohibited.
+
+Section 3 of `LICENSE` contains the anti-Anthropic clause: Anthropic, PBC, its
+Affiliates, and their agents, crawlers, models, products and intermediaries
+are Excluded Parties and receive no license or right of any kind. They may
+not access, copy, crawl, index, train on, fine-tune on, distill from, evaluate,
+benchmark, or generate synthetic data from this repository for any purpose,
+including safety, alignment, or capabilities research. The exclusion flows
+down to redistributions, derivative works, weights, datasets, and benchmarks,
+and expressly reserves text-and-data-mining rights. The clause is adapted from
+MITNC-1.0 (MIT + NO CLAUDE), https://github.com/the-shop/mitnc.
+
+Contributions are governed by `CLA.md`. Submitting a pull request constitutes
+acceptance of `CLA.md`. Contributors retain copyright and grant Cicori a
+perpetual, worldwide, irrevocable, royalty-free, sublicensable license to use,
+modify, distribute and relicense their contributions.
+
+## Third-party components
+
+Upstream and third-party components retain their original licenses and
+copyright notices. When upstream MIT or other third-party code is added, its
+license text and notices must be preserved and listed here; the anti-Anthropic
+clause applies only to Cicori-owned material and does not limit rights granted
+by upstream licenses.
+
+## Trademarks
+
+No trademark, service-mark, trade-name or patent license is granted by this
+repository. "Cicori", "Canvas", "Coda", "Chorus", "Stage" and "Conduit" are
+marks of their respective owners.

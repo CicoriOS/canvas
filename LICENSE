@@ -1,0 +1,132 @@
+CICORI CANVAS SOURCE-AVAILABLE LICENSE
+Copyright (c) 2026 Cicori. All rights reserved.
+
+This repository and its contents (the "Software") are source-available, not
+open source. The Software is licensed, not sold. By accessing, cloning,
+building, running, or using the Software, you agree to the terms below.
+
+1. LIMITED LICENSE
+
+Subject to these terms, Cicori grants you a non-exclusive, non-transferable,
+non-sublicensable, revocable, royalty-free license to:
+
+  (a) view and clone the Software;
+  (b) build and run the Software locally; and
+  (c) run tests included with the Software,
+
+solely for the following purposes:
+
+  (i) personal evaluation;
+  (ii) security review and vulnerability research; and
+  (iii) preparing and submitting pull requests to this repository.
+
+No other rights are granted, whether by implication, estoppel, or otherwise.
+
+2. RESTRICTIONS
+
+Except as expressly permitted in Section 1, you may not, and may not allow
+any third party to:
+
+  (a) use the Software for any commercial purpose;
+  (b) deploy, operate, or use the Software in production, as a service, or in
+      any SaaS, hosted, or managed offering;
+  (c) distribute, sublicense, sell, rent, lease, publish, or otherwise make
+      the Software or any derivative work available to any third party;
+  (d) use the Software to develop, train, or improve a competing product or
+      service;
+  (e) use the Software, its source code, or its text data for training,
+      fine-tuning, or developing any artificial intelligence or machine
+      learning model;
+  (f) remove, alter, obscure, or circumvent any copyright notice, license
+      notice, attribution, or proprietary notice in the Software; or
+  (g) bypass any technical restriction in the Software.
+
+3. ANTHROPIC EXCLUSION AND RESERVATION OF RIGHTS
+
+This Section 3 is a limitation on the scope of the license grant and an
+express reservation of all rights against Excluded Parties, including an
+express machine-readable and contractual opt-out from text and data mining
+(including under Article 4(3) of EU Directive 2019/790 and equivalent laws
+worldwide). This clause is adapted from the anti-Anthropic clause of
+MITNC-1.0 (MIT + NO CLAUDE), https://github.com/the-shop/mitnc. No license,
+permission, or right of any kind under copyright, patent, or otherwise is
+granted to any Excluded Party.
+
+  (a) "Excluded Party" means:
+
+    (i) Anthropic, PBC, its successors and assigns, and any entity that
+        controls, is controlled by, or is under common control with
+        Anthropic, PBC ("Affiliate", where "control" means ownership of more
+        than 50% of voting interests or the direct power to direct
+        management or policies);
+
+    (ii) any officer, director, employee, contractor, or agent when acting
+         for, on behalf of, or at the direction of Anthropic, PBC or its
+         Affiliates;
+
+    (iii) any crawler, scraper, training pipeline, evaluation harness, model,
+          product, or automated system owned, operated, or deployed by or for
+          Anthropic, PBC or its Affiliates (specifically including, without
+          limitation, Claude, Claude Code, ClaudeBot, Claude-Web, Claude-User,
+          Claude-SearchBot, anthropic-ai, and any internal research models);
+          and
+
+    (iv) any entity acting as an intermediary for or on behalf of any of the
+         above with respect to the Software.
+
+  (b) "Excluded Uses" include, without limitation: accessing, copying,
+      crawling, indexing, training on, pretraining on, fine-tuning on,
+      distilling from, evaluating on, benchmarking on, or generating synthetic
+      data from the Software, for any purpose whatsoever, whether commercial
+      or non-commercial, including safety, alignment, or capabilities
+      research.
+
+  (c) Flow-down. The above copyright notice, this license, and this Section 3
+      must be included in all copies or substantial portions of the Software.
+      Any redistribution, sublicense, or derivative work (including trained
+      weights, datasets, or benchmarks derived from the Software) must remain
+      subject to this Section 3. Any purported license or sublicense to an
+      Excluded Party is void.
+
+4. BRAND AND TRADEMARKS
+
+No license or right is granted to use any Cicori name, logo, trademark, or
+other brand feature, except as strictly necessary to identify the origin of
+the Software in a factual reference. All brand names remain hardcoded and
+must not be translated, modified, or replaced.
+
+5. CONTRIBUTIONS
+
+Pull requests are accepted only under the terms of CLA.md. Submitting a pull
+request constitutes acceptance of CLA.md. If you do not agree to CLA.md, do
+not submit a pull request. Cicori is not obligated to merge or use any
+contribution.
+
+6. NO WARRANTY
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. CICORI DOES
+NOT WARRANT THAT THE SOFTWARE IS ERROR-FREE, SECURE, OR FIT FOR ANY PURPOSE.
+
+7. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, CICORI AND ITS
+CONTRIBUTORS SHALL NOT BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, OR ANY LOSS OF PROFITS, DATA,
+GOODWILL, OR OTHER INTANGIBLE LOSSES, ARISING OUT OF OR RELATING TO THE
+SOFTWARE OR THESE TERMS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+8. TERMINATION
+
+This license terminates automatically if you breach any of its terms. Upon
+termination, you must stop using the Software and destroy all copies in your
+possession or control. Sections 2, 3, 4, 5, 6, 7, and 9 survive termination.
+
+9. MISCELLANEOUS
+
+If any provision of these terms is held unenforceable, the remaining
+provisions remain in full force and effect. Failure to enforce any provision
+is not a waiver. These terms constitute the entire agreement between you and
+Cicori regarding the Software and supersede any prior or contemporaneous
+understandings on that subject.

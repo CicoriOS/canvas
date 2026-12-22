@@ -349,7 +349,7 @@ FunctionEnd
 !macro CGS_RunPathHelper MODE
   ${If} ${FileExists} "$cgsPathHelper"
     DetailPrint "Cicori: ${MODE} user PATH"
-    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$cgsPathHelper" -Mode ${MODE} -Root "${CGS_TOOLCHAIN_ROOT}" -Entries "${CGS_USER_PATH_ENTRIES}" -RecordKey "Software\${APP_ID}"'
+    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$cgsPathHelper" -Mode ${MODE} -Root "${CICORI_TOOLCHAIN_ROOT}" -Entries "${CGS_USER_PATH_ENTRIES}" -RecordKey "Software\${APP_ID}"'
     Pop $0
     Pop $1
     DetailPrint "Cicori: PATH ${MODE} exit code $0"
@@ -471,7 +471,7 @@ FunctionEnd
 !macro CGS_RunUninstallHelper
   ${If} ${FileExists} "$cgsUninstallHelper"
     DetailPrint "Cicori: removing credentials and the chosen components"
-    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$cgsUninstallHelper" -InstallDir "$INSTDIR" -ToolchainRoot "${CGS_TOOLCHAIN_ROOT}" -BundledBun "$INSTDIR\resources\tools\bun.exe" -RemoveTools $cgsRmTools -RemoveCli $cgsRmCli -RemoveData $cgsRmData -AppDataNames "${CGS_APPDATA_NAMES}" -UpdaterCache "${APP_PACKAGE_NAME}-updater"'
+    nsExec::ExecToStack '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$cgsUninstallHelper" -InstallDir "$INSTDIR" -ToolchainRoot "${CICORI_TOOLCHAIN_ROOT}" -BundledBun "$INSTDIR\resources\tools\bun.exe" -RemoveTools $cgsRmTools -RemoveCli $cgsRmCli -RemoveData $cgsRmData -AppDataNames "${CGS_APPDATA_NAMES}" -UpdaterCache "${APP_PACKAGE_NAME}-updater"'
     Pop $0
     Pop $1
     DetailPrint "Cicori: uninstall helper exit code $0"

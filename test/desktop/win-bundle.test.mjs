@@ -144,6 +144,10 @@ test("the PATH include comes from layout.json, never from a hand-copied list", a
   expect(text).toContain('!define CGS_USER_PATH_ENTRIES "git\\cmd;python;python\\Scripts;llvm\\bin;lsp\\node_modules\\.bin"');
   expect(text).not.toContain("cargo\\bin");
   expect(text).toContain("Generated");
+  // The installer and uninstaller must expand the define this include emits, not an undefined name (NSIS treats it as a warning-as-error on CI).
+  const installer = readFileSync(new URL("../../build/installer.nsh", import.meta.url), "utf8");
+  expect(installer).toContain("${CICORI_TOOLCHAIN_ROOT}");
+  expect(installer).not.toContain("${CGS_TOOLCHAIN_ROOT}");
 });
 
 test("a second run downloads nothing when every file already matches its pin", async () => {

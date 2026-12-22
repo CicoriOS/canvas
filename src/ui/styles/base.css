@@ -1,9 +1,10 @@
 @import "@fontsource-variable/noto-sans-sc";
 @import "cn-fontsource-975-maru-sc-regular/font.css";
 
+/* Theme accents mirror the Chorus website tokens (web-user/src/styles/theme.css): Cicori purple in light/dark, CubeGarden green on the mainland platform. */
 :root {
   --bg: #fff; --side: #f9f9f9; --hover: #ececec; --active: #e8e8e8; --line: #e5e5e5; --text: #0d0d0d; --muted: #6b6b6b; --faint: #9a9a9a;
-  --bubble: #f0f0f0; --accent: #5129B8; --danger: #d8453b; --ok: #2fb260; --warning: #daa20d;
+  --bubble: #f0f0f0; --accent: oklch(0.55 0.19 306.89); --danger: #d8453b; --ok: #2fb260; --warning: #daa20d;
   --surface: #fff; --surface2: #fafafa; --code: #f3f3f3; --on-btn: #fff; --toast: #2a2a2a;
   --btn: var(--accent); --btn-hover: color-mix(in srgb, var(--btn) 86%, var(--on-btn));
   --line2: #cfcfcf; --ink2: #444; --add-bg: #e9f7ee; --add-fg: #1f8a4c; --del-bg: #fdecea; --err-line: #f0c5c1;
@@ -20,14 +21,14 @@
 }
 :root[data-theme="dark"] {
   --bg: #1b1b1d; --side: #151516; --hover: #2a2a2d; --active: #303034; --line: #333337; --text: #ececec; --muted: #a0a0a6; --faint: #77777d;
-  --bubble: #2a2a2e; --accent: oklch(0.6359 0.1699 307.95); --danger: #ff6b61; --ok: #4ccc7d; --warning: #efba30;
-  --surface: #232326; --surface2: #1f1f22; --code: #2a2a2e; --on-btn: #141019; --toast: #3a3a3e;
+  --bubble: #2a2a2e; --accent: oklch(0.665 0.18 307.95); --danger: #ff6b61; --ok: #4ccc7d; --warning: #efba30;
+  --surface: #232326; --surface2: #1f1f22; --code: #2a2a2e; --on-btn: #fff; --toast: #3a3a3e;
   --line2: #4a4a50; --ink2: #c8c8cc; --add-bg: #17301f; --add-fg: #5bd88a; --del-bg: #3a1d1b; --err-line: #6b2f2b;
   color-scheme: dark;
 }
 :root[data-mainland] {
-  --accent: #A0CA65;
-  --on-btn: #14230c;
+  --accent: #009e66;
+  --on-btn: #fff;
 }
 /* The blank page keeps the original, narrower box; it widens once the first message is sent and the box drops to the bottom. */
 #app.empty { --composer-w: 760px; }

@@ -18,6 +18,10 @@ const CHILD_SOFT_LIMIT = 7;
 const CHILD_POLL_MS = 2_000;
 const SESSION_POLL_MS = 5_000;
 const ACCOUNT_POLL_MS = 5 * 60_000;
+/** Backoff while the daemon has not produced its first account snapshot yet (its bootstrap can take tens of seconds). */
+const ACCOUNT_RETRY_MS = 1_500;
+const ACCOUNT_RETRY_MAX_MS = 15_000;
+const ACCOUNT_RETRY_LIMIT = 8;
 const SWEEP_MS = 10_000;
 const CHILDREN_TTL_MS = 1_200;
 const SESSIONS_TTL_MS = 2_500;
@@ -214,6 +218,8 @@ export class AppRuntime {
   #childrenCall?: Promise<ChildStatus[]>;
   #sessionsCall?: Promise<Workspace[]>;
   #accountCall?: Promise<DeviceAccountSnapshot | undefined>;
+  #accountRetry?: ReturnType<typeof setTimeout>;
+  #accountRetries = 0;
   #disposed = false;
   #reportTimer?: ReturnType<typeof setTimeout>;
   #unsubs = new Map<string, () => void>();
@@ -246,6 +252,7 @@ export class AppRuntime {
     if (!deps.deviceKey && !this.tabWindow && typeof deps.host.archiveSession === "function") this.#autoArchive = createAutoArchiver(deps.host);
     this.host = this.#makeHost();
     this.#stopAccountWatch = deps.host.watchAccount?.((account) => {
+      this.#clearAccountRetry(true);
       this.#account = account ?? undefined;
       this.#accountAt = Date.now();
       this.bump();
@@ -624,6 +631,7 @@ export class AppRuntime {
     this.#disposed = true;
     for (const timer of this.#timers) clearInterval(timer);
     clearTimeout(this.#reportTimer);
+    this.#clearAccountRetry();
     this.#stopAccountWatch?.();
     this.#stopTimingWatch?.();
     if (typeof window !== "undefined") {
@@ -949,6 +957,7 @@ export class AppRuntime {
       (account) => {
         this.#accountCall = undefined;
         this.#accountAt = Date.now();
+        this.#clearAccountRetry(true);
         if (this.#disposed) return account;
         this.#account = account;
         this.bump();
@@ -957,11 +966,30 @@ export class AppRuntime {
       (error) => {
         this.#accountCall = undefined;
         if (this.#account) return this.#account;
+        // The host answers 404 not_signed_in until the daemon's first account poll finishes; retry soon instead of waiting for the 5-minute poll.
+        this.#scheduleAccountRetry();
         throw error;
       },
     );
     this.#accountCall = call;
     return call;
+  }
+
+  #clearAccountRetry(reset = false): void {
+    if (this.#accountRetry) {
+      clearTimeout(this.#accountRetry);
+      this.#accountRetry = undefined;
+    }
+    if (reset) this.#accountRetries = 0;
+  }
+
+  #scheduleAccountRetry(): void {
+    if (this.#disposed || this.#accountRetry || this.#accountRetries >= ACCOUNT_RETRY_LIMIT) return;
+    const delay = Math.min(ACCOUNT_RETRY_MAX_MS, ACCOUNT_RETRY_MS * 2 ** this.#accountRetries++);
+    this.#accountRetry = setTimeout(() => {
+      this.#accountRetry = undefined;
+      void this.#refreshAccount().catch(() => {});
+    }, delay);
   }
 }
 

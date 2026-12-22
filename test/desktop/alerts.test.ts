@@ -5,6 +5,16 @@ import type { TabSession } from "../../src/ui/tabs/runtime";
 
 afterEach(() => vi.unstubAllGlobals());
 
+test("the default alert tone is piano, including for saved settings without a valid tone", () => {
+  const storage = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: storage.get.bind(storage), setItem: storage.set.bind(storage) });
+  expect(readAlerts().tone).toBe("piano");
+  storage.set("cgs.desktop.alerts", JSON.stringify({ volume: 40 }));
+  expect(readAlerts()).toMatchObject({ tone: "piano", volume: 40 });
+  storage.set("cgs.desktop.alerts", JSON.stringify({ tone: "flute" }));
+  expect(readAlerts().tone).toBe("flute");
+});
+
 test("foreground audio, background banners and event mutes are independent", () => {
   const played: [string, number][] = [];
   vi.stubGlobal("Audio", class {

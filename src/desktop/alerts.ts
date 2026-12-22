@@ -21,7 +21,7 @@ interface AlertSettings {
 }
 
 const key = "cgs.desktop.alerts";
-const defaults: AlertSettings = { tone: "flute", volume: 70, sound: true, banner: true, mutedSounds: [], mutedBanners: [] };
+const defaults: AlertSettings = { tone: "piano", volume: 70, sound: true, banner: true, mutedSounds: [], mutedBanners: [] };
 const files = import.meta.env.MODE === "desktop" || import.meta.env.DEV
   ? import.meta.glob<string>("./sounds/*.ogg", { eager: true, import: "default", query: "?url" })
   : {};
@@ -31,7 +31,7 @@ export function readAlerts(): AlertSettings {
     const value = JSON.parse(localStorage.getItem(key) ?? "null");
     if (!value) return defaults;
     return {
-      tone: value.tone === "piano" ? "piano" : "flute",
+      tone: value.tone === "flute" ? "flute" : "piano",
       volume: Number.isFinite(value.volume) ? Math.max(0, Math.min(100, value.volume)) : defaults.volume,
       sound: value.sound !== false,
       banner: value.banner !== false,

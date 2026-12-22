@@ -213,6 +213,7 @@ export function startResident({
   let confirming = false;
   let promptOpen = false;
   let detachWindow;
+  const liveNotifications = new Set();
 
   const isAlive = (target) => Boolean(target && !target.isDestroyed() && !target.webContents?.isCrashed?.());
   const send = (channel, ...args) => (isAlive(win) ? safeSend(win.webContents, channel, ...args) : false);
@@ -332,8 +333,20 @@ export function startResident({
     const body = typeof payload.body === "string" && payload.body.trim() ? payload.body.slice(0, 240) : texts.fallbackName;
     const senderWin = sender && windowFromSender?.(sender);
     const notification = new Notification({ title, body, silent: true });
-    notification.on("failed", (_event, error) => console.warn("[desktop] notification failed:", error));
+    let expire;
+    const release = () => {
+      clearTimeout(expire);
+      liveNotifications.delete(notification);
+    };
+    liveNotifications.add(notification);
+    expire = setTimeout(release, 10 * 60_000);
+    expire.unref?.();
+    notification.on("failed", (_event, error) => {
+      release();
+      console.warn("[desktop] notification failed:", error);
+    });
     notification.on("click", () => {
+      release();
       let targetWin = isAlive(senderWin) ? senderWin : isAlive(win) ? win : undefined;
       if (!targetWin) {
         focusWindow(undefined);
@@ -350,6 +363,7 @@ export function startResident({
       };
       if (target.tabId || target.id || target.sessionPath) deliverTarget(targetWin, target);
     });
+    notification.once("close", release);
     notification.show();
   }
 

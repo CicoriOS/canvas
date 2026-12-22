@@ -25,7 +25,18 @@ import { resolveBun } from "../../desktop/platform.mjs";
 
 const dirs = [];
 const servers = [];
-const bun = resolveBun();
+const resolvedBun = resolveBun();
+// The GitHub Windows runner links bun into ~/.bun as a hard link, and the AppContainer ACL pass rejects
+// hard-linked images; test with a normal single-link copy like the one the installer bundles.
+const bun = (() => {
+  if (!resolvedBun || process.platform !== "win32") return resolvedBun;
+  const real = fs.realpathSync.native(resolvedBun);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cgs-bun-copy-"));
+  const copy = path.join(dir, path.basename(real));
+  fs.copyFileSync(real, copy);
+  process.once("exit", () => fs.rmSync(dir, { recursive: true, force: true }));
+  return copy;
+})();
 
 afterEach(async () => {
   await Promise.all(servers.splice(0).map((server) => new Promise((resolve) => server.close(resolve))));

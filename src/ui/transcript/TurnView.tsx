@@ -146,7 +146,7 @@ export const TurnView = memo(function TurnView({ turn, index, isLast, tools }: {
   const view = useMemo(() => viewTurn(turn, tools), [turn, tools]);
 
   const live = turn.state === "running";
-  const hasContent = view.texts.length > 0 || !!view.thinking || view.calls.length > 0 || view.asks.length > 0 || view.safeguards.length > 0 || view.notices.length > 0;
+  const hasContent = view.blocks.length > 0;
   const interrupted = turn.state === "interrupted" || turn.state === "failed";
   const lastMessage = turn.assistant.at(-1);
   const errorText = lastMessage?.stopReason === "error" && lastMessage.errorMessage ? lastMessage.errorMessage : turn.errorText;
@@ -252,16 +252,29 @@ export const TurnView = memo(function TurnView({ turn, index, isLast, tools }: {
             <Ring state={ledState} level={level} spin={ledSpin} />
           </div>
           <div className="body">
-            {view.texts.map((r, i) => {
-              const finished = !live || !!r.stopReason;
-              const last = i === view.texts.length - 1;
-              const showActions = finished && (!r.withTool || (last && !live));
+            {view.blocks.map((block, i) => {
+              if (block.kind === "thinking") {
+                return (
+                  <ThinkingBox
+                    key={block.id}
+                    text={block.text}
+                    active={live && ledState === "think" && i === view.blocks.length - 1}
+                  />
+                );
+              }
+              if (block.kind === "calls") return <CallChain key={block.id} calls={block.calls} />;
+              if (block.kind === "ask") return <AskCard key={block.id} call={block.call} live={live} />;
+              if (block.kind === "safeguard") return <SafeguardCard key={block.id} item={block.item} />;
+              if (block.kind === "notice") return <NoticeCard key={block.id} item={block.item} />;
+              const finished = !live || !!block.stopReason;
+              const last = block.id === view.finalTextId;
+              const showActions = finished && (!block.withTool || (last && !live));
               return (
-                <div key={r.id} className="asst-text">
-                  <Markdown text={r.text} />
+                <div key={block.id} className="asst-text">
+                  <Markdown text={block.text} />
                   {showActions && (
                     <div className="actions">
-                      <CopyButton text={r.text} />
+                      <CopyButton text={block.text} />
                       {last && canFork && !readOnly && (
                         <button type="button" className="act-btn" title={t("turn.fork")} aria-label={t("turn.fork")} onClick={() => actions.fork(index)}>
                           <ForkIcon />
@@ -273,17 +286,6 @@ export const TurnView = memo(function TurnView({ turn, index, isLast, tools }: {
                 </div>
               );
             })}
-            {view.thinking !== undefined && <ThinkingBox text={view.thinking} active={live && ledState === "think"} />}
-            {view.calls.length > 0 && <CallChain calls={view.calls} />}
-            {view.asks.map((call) => (
-              <AskCard key={call.id} call={call} live={live} />
-            ))}
-            {view.safeguards.map((item) => (
-              <SafeguardCard key={item.id} item={item} />
-            ))}
-            {view.notices.map((item) => (
-              <NoticeCard key={item.id} item={item} />
-            ))}
             {errorText && <div className={reportContext ? "errline errline-report" : "errline"}>
               <span>{errorText}</span>
               {reportContext && desktop?.report && StreamReportButton && <Suspense fallback={null}>

@@ -1,7 +1,8 @@
-import type { NoticeItem, SafeguardCardItem, ToolCall, Turn } from "../../core/types";
+import type { AssistantMessage, NoticeItem, SafeguardCardItem, ToolCall, Turn } from "../../core/types";
 import { t } from "../../i18n";
 
 export interface TurnText {
+  kind: "text";
   id: string;
   text: string;
   /** True when the source assistant message also carried at least one tool call. */
@@ -9,59 +10,109 @@ export interface TurnText {
   stopReason?: string;
 }
 
-export interface TurnView {
-  /** All assistant text blocks in stream order, including text accompanying tool calls. */
-  texts: TurnText[];
-  /** Combined non-empty thinking content received for the turn, omitted when absent. */
-  thinking?: string;
-  /** Non-ask tool calls in stream order, shown inside the default-collapsed tool section. */
+export interface TurnThinking {
+  kind: "thinking";
+  id: string;
+  text: string;
+}
+
+export interface TurnCalls {
+  kind: "calls";
+  id: string;
   calls: ToolCall[];
-  /** Ask calls stay directly visible outside the collapsed tool list. */
-  asks: ToolCall[];
-  /** Safeguard security audit or local redaction cards (ADR 0059). */
-  safeguards: SafeguardCardItem[];
-  /** Text the harness gave the model (a reminder, an injected rule): independent folded cards. */
-  notices: NoticeItem[];
+}
+
+export interface TurnAsk {
+  kind: "ask";
+  id: string;
+  call: ToolCall;
+}
+
+export interface TurnSafeguard {
+  kind: "safeguard";
+  id: string;
+  item: SafeguardCardItem;
+}
+
+export interface TurnNotice {
+  kind: "notice";
+  id: string;
+  item: NoticeItem;
+}
+
+/** One rendered part of a turn, in stream order (ADR 0121). */
+export type TurnBlock = TurnText | TurnThinking | TurnCalls | TurnAsk | TurnSafeguard | TurnNotice;
+
+export interface TurnView {
+  /** Rendered parts in chronological stream order: process first, final answer last. */
+  blocks: TurnBlock[];
+  /** All non-ask tool calls in stream order, for live status. */
+  calls: ToolCall[];
+  /** The last assistant text block (the final answer when one exists). */
+  finalTextId?: string;
 }
 
 /**
- * Splits a turn for display (ADR 0112): all model text first in order (including tool-associated text),
- * a single container of actual non-empty thinking, then collapsible tool calls, with ask, safeguard,
- * and notice cards kept separate and directly visible.
+ * Splits a turn for display in stream order (ADR 0121): thinking, text, tool calls, ask,
+ * safeguard, and notice blocks appear where they occurred; the final answer is last.
+ * Adjacent items of the same kind share the existing component (one box or one chain).
  */
 export function viewTurn(turn: Turn, tools: Record<string, ToolCall>): TurnView {
-  const texts: TurnText[] = [];
-  const thinkingParts: string[] = [];
+  const blocks: TurnBlock[] = [];
   const calls: ToolCall[] = [];
-  const asks: ToolCall[] = [];
-  const safeguards: SafeguardCardItem[] = [];
-  const notices: NoticeItem[] = [];
-  for (const m of turn.assistant) {
-    const withTool = m.items.some((i) => i.kind === "tool");
-    const msgTexts: string[] = [];
-    for (const item of m.items) {
-      if (item.kind === "tool") {
+  let thinkingRuns = 0;
+
+  for (const message of turn.assistant) {
+    const withTool = hasTool(message);
+    let textRuns = 0;
+    let lastTextId: string | undefined;
+
+    for (const item of message.items) {
+      if (item.kind === "thinking") {
+        const text = item.text.trim();
+        if (!text) continue;
+        const last = blocks.at(-1);
+        if (last?.kind === "thinking") last.text += `\n\n${text}`;
+        else blocks.push({ kind: "thinking", id: `${message.id}:thinking:${++thinkingRuns}`, text });
+        lastTextId = undefined;
+      } else if (item.kind === "text") {
+        if (!item.text.trim()) continue;
+        const last = blocks.at(-1);
+        if (lastTextId && last?.kind === "text" && last.id === lastTextId) {
+          last.text += `\n\n${item.text}`;
+        } else {
+          const id = textRuns++ === 0 ? message.id : `${message.id}:text:${textRuns}`;
+          blocks.push({ kind: "text", id, text: item.text, withTool, stopReason: message.stopReason });
+          lastTextId = id;
+        }
+      } else if (item.kind === "tool") {
         const call = tools[item.callId];
         if (!call) continue;
-        if (call.name === "ask") asks.push(call);
-        else calls.push(call);
+        lastTextId = undefined;
+        if (call.name === "ask") {
+          blocks.push({ kind: "ask", id: `ask:${call.id}`, call });
+        } else {
+          calls.push(call);
+          const last = blocks.at(-1);
+          if (last?.kind === "calls") last.calls.push(call);
+          else blocks.push({ kind: "calls", id: `calls:${call.id}`, calls: [call] });
+        }
       } else if (item.kind === "safeguard") {
-        safeguards.push(item);
+        lastTextId = undefined;
+        blocks.push({ kind: "safeguard", id: `safeguard:${item.id}`, item });
       } else if (item.kind === "notice") {
-        notices.push(item);
-      } else if (item.kind === "thinking") {
-        const trimmed = item.text.trim();
-        if (trimmed) thinkingParts.push(trimmed);
-      } else if (item.text.trim()) {
-        msgTexts.push(item.text);
+        lastTextId = undefined;
+        blocks.push({ kind: "notice", id: `notice:${item.id}`, item });
       }
     }
-    if (msgTexts.length) {
-      texts.push({ id: m.id, text: msgTexts.join("\n\n"), withTool, stopReason: m.stopReason });
-    }
   }
-  const thinking = thinkingParts.length ? thinkingParts.join("\n\n") : undefined;
-  return { texts, thinking, calls, asks, safeguards, notices };
+
+  const finalText = blocks.findLast((block) => block.kind === "text");
+  return { blocks, calls, finalTextId: finalText?.id };
+}
+
+function hasTool(message: AssistantMessage): boolean {
+  return message.items.some((item) => item.kind === "tool");
 }
 
 /** Returns up to the latest `maxLines` non-empty lines for the default thinking preview. */

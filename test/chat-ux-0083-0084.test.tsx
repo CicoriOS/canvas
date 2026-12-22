@@ -42,7 +42,7 @@ function setupDom() {
   return { window, document: document as unknown as Document, rootEl: document.getElementById("root") as unknown as HTMLElement };
 }
 
-test("TurnView renders text first, 3-line thinking preview, collapsed tools, transient tool-fail ring, and final states", async () => {
+test("TurnView renders thinking, commentary, and tools in stream order before the final reply, with transient tool-fail ring and final states", async () => {
   setLocale("zh");
   const { window, rootEl, document } = setupDom();
   const state: ClientState = {
@@ -87,7 +87,7 @@ test("TurnView renders text first, 3-line thinking preview, collapsed tools, tra
     );
   });
 
-  // 1. No outer process fold; tool-associated text renders directly before the transparent thinking preview and collapsed tools.
+  // 1. No outer process fold; blocks follow stream order: thinking preview, commentary, collapsed tools, then cards.
   expect(document.querySelector("details.proc")).toBeNull();
   const body = document.querySelector(".msg.asst > .body")!;
   const bodyChildren = [...body.children];
@@ -95,8 +95,8 @@ test("TurnView renders text first, 3-line thinking preview, collapsed tools, tra
   const thinkIdx = bodyChildren.findIndex((el) => el.classList.contains("think-box"));
   const chainIdx = bodyChildren.findIndex((el) => el.classList.contains("chain"));
   const noticeIdx = bodyChildren.findIndex((el) => el.classList.contains("notice"));
-  expect(textIdx).toBe(0);
-  expect(thinkIdx).toBe(1);
+  expect(thinkIdx).toBe(0);
+  expect(textIdx).toBe(1);
   expect(chainIdx).toBe(2);
   expect(noticeIdx).toBe(3);
   expect(bodyChildren[textIdx]!.textContent).toContain("先看目录");
@@ -118,7 +118,7 @@ test("TurnView renders text first, 3-line thinking preview, collapsed tools, tra
   const light = primaryRing.querySelector(".ring-light");
   expect(primaryRing.getAttribute("data-s")).toBe("tool");
 
-  // 2. New text inserts before the thinking container, and live tool failure shows only the transient fail ring (no red/count/auto-expand).
+  // 2. New final text appends after the process blocks, and live tool failure shows only the transient fail ring (no red/count/auto-expand).
   const failedCall: ToolCall = { ...runningCall, status: "fail", result: { isError: true, content: [{ type: "text", text: "boom" }] } };
   const withMoreText: Turn = {
     ...liveTurn,
@@ -133,8 +133,8 @@ test("TurnView renders text first, 3-line thinking preview, collapsed tools, tra
     );
   });
   const updatedChildren = [...body.children];
-  expect(updatedChildren.slice(0, 2).map((el) => el.textContent?.trim())).toEqual(["先看目录", "已找到问题"]);
-  expect(updatedChildren[2]!.classList.contains("think-box")).toBe(true);
+  expect(updatedChildren.map((el) => el.getAttribute("class"))).toEqual(["think-box", "asst-text", "chain", "notice", "asst-text"]);
+  expect(updatedChildren.at(-1)!.textContent).toContain("已找到问题");
   expect(document.querySelector("details.proc")).toBeNull();
   expect(document.querySelector("details.chain.err")).toBeNull();
   expect(document.querySelector("details.tool.err")).toBeNull();

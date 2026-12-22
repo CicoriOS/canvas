@@ -150,11 +150,12 @@ function ensureHostIpc() {
     return currentSidecar.call(method, params);
   });
   app.on("will-quit", (event) => {
-    if (stopping) return;
+    if (stopping || !currentSidecar) return;
     // Quitting immediately would cut the sidecar off from `shutdown`; wait for it (bounded) and then quit for real.
+    // Electron ignores a quit requested in a microtask here (during the cancel path), so defer it to the next turn.
     stopping = true;
     event.preventDefault();
-    void (currentSidecar?.shutdown() ?? Promise.resolve()).finally(() => app.quit());
+    void currentSidecar.shutdown().catch(console.error).finally(() => setImmediate(() => app.quit()));
   });
 }
 

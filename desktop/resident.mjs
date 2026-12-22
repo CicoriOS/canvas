@@ -12,10 +12,17 @@ import { canSend, safeSend, trackWebContents } from "./safe-send.mjs";
 
 export const CLOSE_BEHAVIORS = ["ask", "background", "quit"];
 export const DEFAULT_SETTINGS = { closeBehavior: "ask", autoCheck: true };
-/** A 16x16 PNG so the tray works without shipping an icon file (the packaged app has no `public/`). */
-const TRAY_ICON = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAI0lEQVR42mNgoAZQ6v7/nxw8nA2ouYIdjxpATwNGYkqkBAAA8ZUh9xSKAPAAAAAASUVORK5CYII=";
-/** The same mark as a black-and-transparent mask for the macOS menu bar. */
-const TRAY_TEMPLATE = "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAM0lEQVQ4y2NgoBAwQun/5OpnotQFA28ACy6/4RDHCKuB98IwMABXLBCdMgfeCxQbQDEAANLrAx/0v+58AAAAAElFTkSuQmCC";
+/** Product marks rendered from public/canvas-{cicori,cubegarden}.svg: color for Windows/Linux, a black mask for macOS. */
+const TRAY_ICONS = {
+  cicori: {
+    color: "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAE40lEQVR4nMWWe0xbVRzHz723vW1hwLb4t3W6zei2hAUf0agUp8Ys6h+YmGVm4c4xglkk0zoznUhdItk/GlTMskfo9TUfiYkxamJ8ZDMmRlYv6yYU5zWDLSAvRWCFUsY9fn/ntoVCC21nsm/649xzOfd8PufcU4LErnGuSqB592hlb09P+ZFvN7+JbkEpWODgrpEg51w7197BVl5XZh4/eec63M47BQkcfGooaHGmQYB1hsJMdTlY2aoS8/B3t+ctkbeAgFsEtxgJdBnnhIBLVVhx6Qqz9ZuKvCTyEggAzi2uoQScQ6L7TGdKgFpPcZHZ8tXmnCVyFghogHNL4wBbKQHOzp/tEuCkgKqi3C7z9S/Kc5LISaBJGwxi1RoBOVaNa7R2/fFbtwCnCbgU5lRd5qHPNi0rsayAgM9amgUYAUUJAYjg+s+u8wAuFnChlRSH+dqnG5eUWFKgqWYQB462HTABtWvuFVjsQrcJYGYB6nMmm6+euDWrRFaBxh1/BTm+5ygmCkdftFQpAR7u67m4XpK4J5uAivtXLGa+8t4tGSUyCgi4WLmAMLH9KShExLUVLuEO3/D4aNn45OWIAxI2ELVAgNqZGW6+2LZ+kcQigcYdfUEsVktAUNSiRN8uy5oNlzKnL/D5mn/xCNtzv+Gdjk9GFIfkySZA/Vjsirnv2Lo0iTSBxicBT2w72gQ0ISGuqaw0eDJ7tnZ5Z6fGIk6njJ3ILED3o9EZ87nDN6UkUgIHAAdE40kgVQJqy+A+42EOeMsCeDIkIc1cjrjcMs4EAVELBGiHJibiZsPbNwgJIfDy9ksBsJrmn27RpvooC3A5OzwZf7XhteJWxONyYCcAzSBA/b+HoycbWtdUCYGXtvUKAUBsGMoiibl+mMnqsvBk/FsNr6JKkaIiJ84EoAAuEhiCwDsJAcoLT1zQAaxBEdAucW2FmeLKGZ6MH6/DXTwTKS5WxU7MFxgbj5l7W2+cewXJ+B83dT4LCYKjsA1h5rDh+7dd1GSZVTafuH4nhmbN0w+dDTlV5dRbX27w+6u7vCVuHllRoibOhMImxuPm80fXCjhFQqXl2cd+13Hoaji2XXa4BXxftakxWQ7KMFBkWW/+OLNE/QNnQlPRqQqatWx16RtJidUlUqS01O2JRuPm/rabU3AKhi5OwyORAOAtBN/7aESTZEXAqSSUrMj6oQUSu6t+DU1PxQCX0MPEaMtWQuLrDf4D2w2vk6t64KONVfhVWiRU1jzzcKfGJRYEUMDTiiQ+8e7EMFZbGQrFYrEKCdOBi+CH+EBilS2BmxmDYdlT/2CHLktKDWACKlY/vxyKPtI/sGk6Fk9bOc1KcPp4ioqMI9+XV+BXGYMhS6d+S4cuKZAg4PyClCRLrL+3D1AMxFQLW0+x2zj6Q0VWOEUMXS5CQpZrUDacCgLUDlzqxyz2NLR6fBDAPW7j2KnbloRTxPBcUrfFwOuQUzshJQSG+gftSWwyGom5PC6j7cc7loVT7KdyTF2VgZ2QbImEwPDAsD0JwNTiz46h/3RXTnAKPZNX6nyGzkgiIfDP0AhmScBdqvHuz3fnDKfQc3mn1hfSARc7MToySnz8E+ow3v/l3rzgFDxaWHb52nX6io6NjjGn02F8ePq+vOGUggUotb7Tvtjk9NoP2u85jm5BuSqB/yP/AR1Xrj/4UQ3jAAAAAElFTkSuQmCC",
+    template: "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA90lEQVR4nH3PMU7DQBBG4dkLkL0AkiWQEN30SEicAtHlCHAbWleICg6AtC7oSU+VG7ijXN44GrPE4zzps6Ik+9tOcrqMDfYIS1hLUWADD3jForUBP5xhVYQj0YCiIKOtYjFyPKAoyIiq+DfSDigKMrweN7iEVzGPJFiKggyvx1YOfSMcSVw6EfnC2mEvGrlNXDoR2WEDq8dW4tqRecBSDCLyjke84Qk7WPd4huIDF5hfwetEZESBYsQdrvCChB9c4xyfmL5sUwzy9zoj7LP/r2K6M6b8hzbFIIeDbYvDVjRgHY+Eh621ActHzhAetk4NWBn2FHuE/QLRCDeJcIXzWgAAAABJRU5ErkJggg==",
+  },
+  cubegarden: {
+    color: "iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAEkklEQVR4nMWVW2wUVRjHv9nZe7cXLw/GB9YH9c3EhLdKYFsQotEYIBoSwd2dtaIBRWkUFY2NJsYHg/CgtWntjtFKBWubamMQDRISiKFZs5h2DY6akEAMKq2Au2XbmfH/zWW72710ZzHxH7455wxn5vc750xbgf7nXJfAq193rTl5Xrv72/gHBzBsKA0LvPxVIqnpFPvwR51WtInK99v778Btx2lIgOGqRjEI0MdTOnk9brq1WVROdfU6lnAs8CLgGuAq4CwwPG0KeD0euqWJlBPSu44kHAnsmQAc227DuQ7/tCjA7c1BUo4/dqBuiboFGL4AOEOxA8Stqus0epYMsC3g9bqpzaspx7a+U5dEXQLPf4kzt+EoBnPLNf5zuQC3LR5VObrl7WUllhXoBhygWPGqubVr4pfKAlxBl6oceeStmhI1BXYzHB8cg0rAkMGOGP0jv1UX4Ht+yisTm9+sKlFVYPe4ue0ogBbh5rhQ6ZPn6c4FcgcYZkCXCPDYo+WV8YderyhRUeBZwPHyWGHVRSu2C+O0x9cSOffXfOuF7HxGFTyQABRAozXKFPChT/NzytiDPWUSZQK7xrBy4m234CjAjLZQGuD+loi8cf8sHqHOoR3hi7N6RhchAaAJ51oU4LGWn1M+u++VEokSgacB10iPWZAysDVO+4rgdtoHusNZNZ8RPF5zJ4wqFeB+PpdTDq1/qSBREGA4tjwGgA0qFH7tGi0q7Q+Uw+10QuKKS824PD5LolyA72X/uaoMr91jSBgCO0elHmz7azVWzZUO1IDbaR/qDuuqkHF7WaKyAPdnZ/7+bnjdCx2GwJMjloAJMqpo1YRuOlgH3E4nJOYFdwYOxjdRSWAGAp/aApzE4YSMI4gWrdgswJscwO10Du0N627K+IOBwFKBqziCQ8VHYGfrwYSMjzBqgFGQSTc3mfCuESnmcdGa9zYOxjG1ajYMSpMhHx0feXSwu31kb7hJEDNNwSCOA3AIZLM55fMNFT5CO1s+ScgLmiGR1kItkTHAtx2UYqJISbeLyC2S/H4ViXUD0uSlOX2lgP5tNwj7WIJ3wh/yZ0KhQCCXm1O+eKDGj6GdTR9JPYDvZ/jDQ1LMJVhwlIgnsBNy3+ZSiUi/NDmbA1zAS7lwb0WrsG90mykhBlzy0U1vdOB2SQRU1dyflGKALsJR3Fol91sSq/qkycvXAEffKL4g3IYtCQwrBlOqZ/1gXMaKo25sgQHHbIALhXvy1B/aXVeuCebK8czS9qYgpb5JJFeiWzE8p2buHYjLLpcpwdDighydvqAXYEvbG/2UOvZEdTiH5y2btZDAaqNuvJnBXBgb7Q+/QwBz8F9my4VLG+AntteGczC1vnT0x2UAsRMMhwie5P6ZizqhMd7EYPyjVh+lTj21PJzD8+tOBBLYdkPCPpLpP60d4MKl2Uup0zvqg3PwiLOshgT+uhckzl6yBHAJAZ7aWT+cg8ecZ3UfdgLHgaJfZ/gIBAoCfuYZZ3BOQwKce3qxEyJFz13WKSBSavo52TGc07AAZ1Xv45GZvHr71K7kAIYN5boE/ov8C/5rRT96x05pAAAAAElFTkSuQmCC",
+    template: "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAA90lEQVR4nH3PMU7DQBBG4dkLkL0AkiWQEN30SEicAtHlCHAbWleICg6AtC7oSU+VG7ijXN44GrPE4zzps6Ik+9tOcrqMDfYIS1hLUWADD3jForUBP5xhVYQj0YCiIKOtYjFyPKAoyIiq+DfSDigKMrweN7iEVzGPJFiKggyvx1YOfSMcSVw6EfnC2mEvGrlNXDoR2WEDq8dW4tqRecBSDCLyjke84Qk7WPd4huIDF5hfwetEZESBYsQdrvCChB9c4xyfmL5sUwzy9zoj7LP/r2K6M6b8hzbFIIeDbYvDVjRgHY+Eh621ActHzhAetk4NWBn2FHuE/QLRCDeJcIXzWgAAAABJRU5ErkJggg==",
+  },
+};
 
 const REAL_IO = {
   readFileSync: (...args) => fs.readFileSync(...args),
@@ -198,6 +205,7 @@ export function startResident({
   let settings = readSettings(settingsFile, io);
   let texts = textsFor(app);
   let product = "Cicori Canvas";
+  let palette = "cicori";
   let win;
   let tray;
   let trayState = "unknown"; // unknown | available | unavailable
@@ -239,10 +247,15 @@ export function startResident({
       window.webContents.on("did-start-loading", clearPrompt);
     }
     detachWindow = () => {
+      // Electron throws "Object has been destroyed" on any access after the window is gone, including webContents.
+      if (window.isDestroyed?.()) return;
       window.removeListener?.("close", onClose);
       window.removeListener?.("closed", clearPrompt);
-      window.webContents?.removeListener?.("render-process-gone", clearPrompt);
-      window.webContents?.removeListener?.("did-start-loading", clearPrompt);
+      const contents = window.webContents;
+      if (typeof contents?.removeListener === "function") {
+        contents.removeListener("render-process-gone", clearPrompt);
+        contents.removeListener("did-start-loading", clearPrompt);
+      }
     };
   }
   function focusWindow(target = win) {
@@ -397,15 +410,20 @@ export function startResident({
     ]));
   }
 
+  function trayImage() {
+    const mark = TRAY_ICONS[palette];
+    const image = nativeImage?.createFromDataURL?.(`data:image/png;base64,${mac ? mark.template : mark.color}`);
+    if (mac) image?.setTemplateImage(true);
+    return image;
+  }
+
   async function createTray() {
     try {
       if (await probe({ env, platform }) === false) {
         trayState = "unavailable";
         return;
       }
-      const image = nativeImage?.createFromDataURL?.(`data:image/png;base64,${mac ? TRAY_TEMPLATE : TRAY_ICON}`);
-      if (mac) image?.setTemplateImage(true);
-      tray = new Tray(image);
+      tray = new Tray(trayImage());
       refreshTray();
       tray.on("click", showWindow);
       trayState = "available";
@@ -447,11 +465,14 @@ export function startResident({
   return {
     setMainland(mainland) {
       const name = mainland ? "画卷" : "Cicori Canvas";
-      if (name === product) return;
+      const nextPalette = mainland ? "cubegarden" : "cicori";
+      if (name === product && nextPalette === palette) return;
       product = name;
+      palette = nextPalette;
       const original = textsFor(app);
       texts = { ...original, trayShow: original.trayShow.replace("Cicori Canvas", name),
         quitTitle: original.quitTitle.replace("Cicori Canvas", name) };
+      tray?.setImage?.(trayImage());
       refreshTray();
       Menu.setApplicationMenu(menu());
     },

@@ -153,12 +153,16 @@ function fakeElectron({ root }) {
     focus() {
       this.focused = true;
     }
-    webContents = Object.assign(new EventEmitter(), {
+    contents = Object.assign(new EventEmitter(), {
       send: (channel) => this.sent.push(channel),
       isDestroyed: () => this.destroyed,
       isCrashed: () => this.crashed ?? false,
       mainFrame: { isDestroyed: () => false },
     });
+    get webContents() {
+      if (this.destroyed) throw new TypeError("Object has been destroyed");
+      return this.contents;
+    }
   }
   const handlers = new Map();
   const ipcMain = { on: (channel, handler) => handlers.set(channel, handler) };
@@ -254,6 +258,69 @@ test.each(["disabled", "probe failure", "creation failure"])("macOS Dock works w
   win.destroyed = true;
   activate();
   expect(createWindow).toHaveBeenCalledOnce();
+  resident.stop();
+});
+
+test("tray show recreates and attaches a window after the previous window was destroyed", async () => {
+  const electron = fakeElectron({ root: tempDir() });
+  const createWindow = vi.fn(() => new electron.FakeWindow());
+  const resident = startResident({
+    ...electron,
+    platform: "linux",
+    env: { CICORI_TRAY: "1" },
+    probe: async () => true,
+    createWindow,
+    nativeImage: { createFromDataURL: () => ({}) },
+    requestHost: async () => ({ status: 200, body: { children: [] } }),
+  });
+  await resident.start();
+  const first = new electron.FakeWindow();
+  resident.attach(first);
+  first.destroyed = true;
+  resident.showWindow();
+  expect(createWindow).toHaveBeenCalledOnce();
+  const second = electron.windows.at(-1);
+  expect(second).not.toBe(first);
+  second.visible = false;
+  second.focused = false;
+  resident.showWindow();
+  expect(second.visible).toBe(true);
+  expect(second.focused).toBe(true);
+  second.emit("close", { preventDefault() {} });
+  expect(second.sent).toContain("cgs:shell:close-prompt");
+  resident.stop();
+});
+
+test("tray uses the product logo and switches it with the mainland palette", async () => {
+  const electron = fakeElectron({ root: tempDir() });
+  const urls = [];
+  class Tray extends electron.Tray {
+    image;
+    constructor(image) {
+      super();
+      this.image = image;
+    }
+    setImage(image) {
+      this.image = image;
+    }
+  }
+  const resident = startResident({
+    ...electron,
+    Tray,
+    platform: "win32",
+    env: { CICORI_TRAY: "1" },
+    probe: async () => true,
+    nativeImage: { createFromDataURL: (url) => { urls.push(url); return {}; } },
+  });
+  await resident.start();
+  expect(urls).toHaveLength(1);
+  expect(urls[0]).toMatch(/^data:image\/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAg/);
+  resident.setMainland(true);
+  expect(urls).toHaveLength(2);
+  expect(urls[1]).not.toBe(urls[0]);
+  resident.setMainland(false);
+  expect(urls).toHaveLength(3);
+  expect(urls[2]).toBe(urls[0]);
   resident.stop();
 });
 

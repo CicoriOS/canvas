@@ -10,7 +10,7 @@ import packageMetadata from "../package.json" with { type: "json" };
 import { APP_URL, handleAppRequests, registerAppScheme } from "./app-protocol.mjs";
 import { registerArchiveIpc } from "./archive.mjs";
 import { registerRemoteBroker } from "./remote-broker.mjs";
-import { SHELL_SYNC, createCliSync, registerCliSyncIpc, restartConfirmer } from "./cli-sync.mjs";
+import { SHELL_SYNC, createCliSync, desktopExecutable, registerCliSyncIpc, restartConfirmer } from "./cli-sync.mjs";
 import { CORE_CHANNELS, createCoreUpdate, registerCoreUpdateIpc } from "./core-update.mjs";
 import { startDesktopCrashReporter } from "./crash-reporter.mjs";
 import { prepareLocalHost, requestHost, shutdownLocalHost, startLocalHost } from "./host-ipc.mjs";
@@ -90,6 +90,37 @@ if (admitted) {
 let plugins;
 const pendingMigration = !demo && !process.env.CICORI_SIDECAR && !process.env.PI_CONFIG_DIR && fsSync.existsSync(path.join(os.homedir(), ".cgs"))
   && !fsSync.existsSync(path.join(os.homedir(), ".cicori", ".coda-migrated"));
+const migrationStartedAt = Date.now();
+/** The migration launch must not write under ~/.cicori (the target it is about to replace); diagnostics go to the userData logs dir. */
+function createMigrationLog() {
+  let file;
+  try {
+    const dir = app.getPath("logs");
+    fsSync.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    file = path.join(dir, "migration.log");
+  } catch {
+    return undefined;
+  }
+  return (event, fields = {}) => {
+    try {
+      const line = `${JSON.stringify({ at: new Date().toISOString(), event, ...fields })}\n`;
+      if (fsSync.existsSync(file) && fsSync.statSync(file).size + line.length > 256 * 1024) {
+        fsSync.renameSync(file, `${file}.1`);
+      }
+      fsSync.appendFileSync(file, line, { mode: 0o600 });
+    } catch {
+      // Diagnostic logging can never change the application's lifecycle.
+    }
+  };
+}
+const logMigration = pendingMigration ? createMigrationLog() : undefined;
+logMigration?.("start", {
+  pid: process.pid,
+  appImage: process.env.APPIMAGE?.trim() || null,
+  executable: process.execPath,
+  args: process.argv.slice(1),
+  home: os.homedir(),
+});
 const crashReports = ownsInstance && !demo && !pendingMigration
   ? startDesktopCrashReporter({
       app, crashReporter,
@@ -115,8 +146,14 @@ app.on("will-quit", (event) => {
   const stopping = plugins.shutdown();
   plugins = undefined;
   event.preventDefault();
-  void stopping.catch(console.error).finally(() => app.quit());
+  void stopping.catch(console.error).finally(() => setImmediate(() => app.quit()));
 });
+if (logMigration) {
+  app.on("before-quit", () => logMigration("before-quit", { pid: process.pid }));
+  app.on("will-quit", () => logMigration("will-quit", { pid: process.pid }));
+  app.on("quit", (_event, exitCode) => logMigration("quit", { pid: process.pid, exitCode }));
+  process.on("exit", (code) => logMigration("exit", { pid: process.pid, code }));
+}
 
 const broadcast = (channel, ...args) => {
   for (const win of mainWindows) safeSend(win.webContents, channel, ...args);
@@ -155,8 +192,11 @@ let hostStoppedForUpgrade = false;
 /** The sidecar starts exactly once, when the CLI sync reports a usable CLI (also after a retry from its error page). */
 function startHostFromSync(state) {
   if ((pendingMigration || hostStoppedForUpgrade) && state.phase === "ready") {
+    // On AppImage process.execPath is the temporary mount point, gone after this process exits.
+    const execPath = desktopExecutable({ app });
+    logMigration?.("relaunch", { execPath, elapsedMs: Date.now() - migrationStartedAt });
     resident.allowQuit();
-    app.relaunch();
+    app.relaunch({ execPath });
     app.quit();
     return;
   }
@@ -176,6 +216,17 @@ function startHostFromSync(state) {
 if (sync) {
   registerCliSyncIpc(ipcMain, sync);
   sync.subscribe((state) => {
+    if (logMigration) {
+      const progress = state.progress?.length ? state.progress[state.progress.length - 1] : undefined;
+      logMigration("sync", {
+        phase: state.phase,
+        code: state.code,
+        detail: state.detail,
+        progress,
+        log: state.log?.slice(-4000),
+        elapsedMs: Date.now() - migrationStartedAt,
+      });
+    }
     broadcast(SHELL_SYNC, state);
     startHostFromSync(state);
   });

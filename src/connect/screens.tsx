@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useState } from "react";
-import { useLocale, useT } from "../i18n";
+import { htmlLang, isChineseLocale, useLocale, useT, type Locale } from "../i18n";
 import type { DeviceMark, RelayConnection, RelayState } from "./connection";
 
 /** Plain shell for every connect page; the logo path follows the deployment base, not a fixed root. */
@@ -87,7 +87,7 @@ function FingerprintScreen({ marks, title, body, confirm, warn, onConfirm }: { m
         {marks.map((m, i) => (
           <li key={i}>
             <span className="fp-emoji">{m.emoji}</span>
-            <span className="fp-name">{locale === "zh" ? m.zh : m.en}</span>
+            <span className="fp-name">{isChineseLocale(locale) ? m.zh : m.en}</span>
           </li>
         ))}
       </ul>
@@ -100,9 +100,9 @@ function FingerprintScreen({ marks, title, body, confirm, warn, onConfirm }: { m
   );
 }
 
-function untilText(until: number | undefined, zh: boolean): string {
+function untilText(until: number | undefined, locale: Locale): string {
   if (until === undefined) return "…";
-  return new Date(until).toLocaleTimeString(zh ? "zh-CN" : "en", { hour: "2-digit", minute: "2-digit" });
+  return new Date(until).toLocaleTimeString(htmlLang(locale), { hour: "2-digit", minute: "2-digit" });
 }
 
 /** The initial connection and gates that require leaving the session. */
@@ -148,7 +148,7 @@ export function StateScreen({ state, relay }: { state: RelayState; relay: GateAc
       );
     case "limited":
       return (
-        <Notice title={t("connect.limited.title")} body={t("connect.limited.body", { time: untilText(state.until, locale === "zh") })}>
+        <Notice title={t("connect.limited.title")} body={t("connect.limited.body", { time: untilText(state.until, locale) })}>
           <Retry relay={relay} />
         </Notice>
       );
@@ -166,7 +166,7 @@ export function StateScreen({ state, relay }: { state: RelayState; relay: GateAc
       );
     case "locked":
       return (
-        <Notice title={t("connect.locked.title")} body={t("connect.locked.body", { time: untilText(state.until, locale === "zh") })}>
+        <Notice title={t("connect.locked.title")} body={t("connect.locked.body", { time: untilText(state.until, locale) })}>
           <Retry relay={relay} />
         </Notice>
       );

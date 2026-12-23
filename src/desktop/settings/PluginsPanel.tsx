@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 import type { SettingsAction, SettingsControl, SettingsSection } from "../../../packages/desktop-plugin-sdk";
 import { useEffectiveLocaleTag, useLocale } from "../../i18n";
 import type { DesktopPlugins, DesktopPluginStatus, PluginReview } from "../plugins";
-import { formatPluginError, localizePluginMeta, pluginText } from "../plugins-i18n";
+import { formatPluginError, localizePluginMeta, pluginTextFor } from "../plugins-i18n";
 
 export function PluginsPanel({ api, initialPluginId }: { api: DesktopPlugins; initialPluginId?: string }) {
   const locale = useLocale();
   const localeTag = useEffectiveLocaleTag();
-  const text = pluginText[locale];
+  const text = pluginTextFor(locale);
   const [list, setList] = useState<DesktopPluginStatus[]>();
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
@@ -85,7 +85,7 @@ export function PluginsPanel({ api, initialPluginId }: { api: DesktopPlugins; in
 function PackageManager({ api, back }: { api: DesktopPlugins; back(): void }) {
   const locale = useLocale();
   const localeTag = useEffectiveLocaleTag();
-  const text = pluginText[locale];
+  const text = pluginTextFor(locale);
   const [kind, setKind] = useState<PluginReview["kind"]>("git");
   const [source, setSource] = useState("");
   const [review, setReview] = useState<PluginReview>();
@@ -193,7 +193,7 @@ function PackageManager({ api, back }: { api: DesktopPlugins; back(): void }) {
 function PluginDetail({ api, item, back }: { api: DesktopPlugins; item: DesktopPluginStatus; back(): void }) {
   const locale = useLocale();
   const localeTag = useEffectiveLocaleTag();
-  const text = pluginText[locale];
+  const text = pluginTextFor(locale);
   const display = localizePluginMeta(item, localeTag);
   const [sections, setSections] = useState<SettingsSection[]>();
   const [busy, setBusy] = useState(false);

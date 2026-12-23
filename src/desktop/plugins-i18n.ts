@@ -1,6 +1,6 @@
 // Desktop-only plugin UI copy and cross-process error translation (zh-CN & en).
 // Kept outside src/i18n/{zh,en}.ts so Web and `/conduit` PWA bundles contain zero plugin strings.
-import type { Locale } from "../i18n";
+import { isChineseLocale, type Locale } from "../i18n";
 import type { PluginErrorCode, PluginErrorPayload } from "./plugins";
 
 const ERROR_PREFIX = "cgs-plugin-error:";
@@ -274,9 +274,13 @@ function parseErrorPayload(input: unknown): PluginErrorPayload {
   return { code: "unknown_error" };
 }
 
+/** Plugin UI copy exists in Chinese and English; other locales fall back by script. */
+export const pluginTextFor = (locale: Locale) => pluginText[isChineseLocale(locale) ? "zh" : "en"];
+
 export function formatPluginError(locale: Locale, input: unknown): string {
   const payload = parseErrorPayload(input);
-  const template = pluginText[locale].errors[payload.code] ?? pluginText[locale].errors.unknown_error;
+  const text = pluginTextFor(locale);
+  const template = text.errors[payload.code] ?? text.errors.unknown_error;
   const params = payload.params;
   if (!params) return template;
   return template.replace(/\{(\w+)\}/g, (match: string, key: string) => (Object.hasOwn(params, key) ? String(params[key]) : match));

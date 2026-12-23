@@ -8,7 +8,7 @@ import { mergeSubagents, reconcileRoster, subagentsFromSnapshot } from "./subage
 import { parsePhases } from "./todos";
 import type { Actions, BtwRecord, ChildStatus, ClientState, DesktopAutoMode, DeviceAccountSnapshot, DialogAnswer, HistoryWindow, HomeChoice, HostApi, ImageRef, InstantMainAgent, InstantSessionState, ModelPicker, ModelRef, RawLog, RingState, RpcTransport, SessionClient, SubagentTranscript, ThinkingLevel, ToolCall, Turn } from "./types";
 import { streamReportContext } from "../desktop/report";
-import { getLocale, subscribeLocale, t } from "../i18n";
+import { getLocale, isChineseLocale, subscribeLocale, t } from "../i18n";
 
 const RAW_CAP = 500;
 const RAW_MAX_CHARS = 2 * 1024 * 1024;
@@ -525,7 +525,7 @@ export function createClient(connect: (childId: string) => RpcTransport, host: H
 
   function syncTitleLanguage(): void {
     if (!transportReady) return;
-    const language = getLocale() === "zh" ? "Chinese (Simplified)" : "English";
+    const language = isChineseLocale(getLocale()) ? "Chinese (Simplified)" : "English";
     // Older omp versions don't recognize this optional command.
     void rpc({ type: "set_title_language", language }).catch(() => {});
   }

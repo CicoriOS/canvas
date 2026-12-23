@@ -1,7 +1,7 @@
 /* Right side bar: task changes, Git, files. An opaque surface (the left bar may be glass; this one never is). */
 
-.right-panel { position: relative; flex: none; max-width: 70vw; display: flex; flex-direction: column; min-height: 0; background: var(--bg); border-left: 1px solid var(--line); border-top: 1px solid var(--line); }
-.right-resize { position: absolute; left: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; touch-action: none; }
+.right-panel { position: relative; flex: none; max-width: 70vw; display: flex; flex-direction: column; min-height: 0; background: var(--bg); border-inline-start: 1px solid var(--line); border-top: 1px solid var(--line); }
+.right-resize { position: absolute; inset-inline-start: -3px; top: 0; bottom: 0; width: 6px; cursor: col-resize; z-index: 2; touch-action: none; }
 .right-resize:hover, .right-resize:active { background: color-mix(in srgb, var(--accent) 35%, transparent); }
 
 .right-tabs { flex: none; display: flex; align-items: center; gap: 2px; padding: 6px 8px; border-bottom: 1px solid var(--line); }
@@ -36,7 +36,7 @@
 .link-rpc-toggle .i.open { transform: rotate(90deg); }
 .link-rpc-count { padding: 2px 0 4px; color: var(--faint); font-size: 11px; }
 .link-rpc-log { font: 12px/1.5 var(--mono); }
-.link-frame { border-left: 3px solid var(--line2); padding-left: 8px; margin: 1px 0; }
+.link-frame { border-inline-start: 3px solid var(--line2); padding-inline-start: 8px; margin: 1px 0; }
 .link-frame.in { border-color: #6fcf97; }
 .link-frame.err { border-color: var(--danger); }
 .link-frame summary { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -47,12 +47,12 @@
 /* changed files over the diff of the picked one */
 .chg { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .chg-list { flex: none; max-height: 38%; overflow-y: auto; padding: 6px; border-bottom: 1px solid var(--line); }
-.chg-row { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 8px; border-radius: 7px; text-align: left; font-size: 13px; }
+.chg-row { display: flex; align-items: center; gap: 8px; width: 100%; height: 30px; padding: 0 8px; border-radius: 7px; text-align: start; font-size: 13px; }
 .chg-row:hover { background: var(--hover); }
 .chg-row.active { background: var(--active); }
 .chg-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chg-dir { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 12px; }
-.chg-stat { margin-left: auto; flex: none; font: 12px var(--mono); }
+.chg-stat { margin-inline-start: auto; flex: none; font: 12px var(--mono); }
 .chg-stat .add { color: var(--add-fg); font-weight: 500; }
 .chg-stat .del { color: var(--danger); font-weight: 500; }
 .chg-diff { flex: 1; min-height: 0; overflow: auto; padding: 8px; }
@@ -66,7 +66,7 @@
 
 /* files */
 .tree { flex: 1; overflow: auto; padding: 6px 4px; }
-.tree-row { display: flex; align-items: center; gap: 6px; width: 100%; height: 28px; padding-right: 8px; border-radius: 6px; text-align: left; font-size: 13px; }
+.tree-row { display: flex; align-items: center; gap: 6px; width: 100%; height: 28px; padding-inline-end: 8px; border-radius: 6px; text-align: start; font-size: 13px; }
 .tree-row:hover { background: var(--hover); }
 .tree-row .i { width: 15px; height: 15px; color: var(--muted); flex: none; }
 .tree-chev { width: 14px; height: 14px; flex: none; transition: transform .12s; }
@@ -102,7 +102,7 @@
 .git-seg { flex: 1 0 100%; display: flex; padding: 2px; border-radius: 8px; background: var(--hover); }
 .git-seg button { flex: 1; justify-content: center; display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border-radius: 6px; color: var(--muted); font-size: 12.5px; }
 .git-seg button.active { background: var(--bg); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
-.git-banner { display: flex; align-items: center; gap: 6px; width: 100%; padding: 7px 10px; margin-bottom: 4px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 12.5px; text-align: left; }
+.git-banner { display: flex; align-items: center; gap: 6px; width: 100%; padding: 7px 10px; margin-bottom: 4px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-size: 12.5px; text-align: start; }
 .git-banner .i { width: 14px; height: 14px; flex: none; }
 .git-banner span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -116,8 +116,8 @@
 .git-section-head:hover { background: var(--hover); }
 .git-section-head .i { width: 14px; height: 14px; flex: none; }
 .git-section-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: uppercase; letter-spacing: .03em; }
-.git-section-head .git-acts { margin-left: auto; }
-.git-acts { display: none; align-items: center; gap: 2px; flex: none; margin-left: auto; }
+.git-section-head .git-acts { margin-inline-start: auto; }
+.git-acts { display: none; align-items: center; gap: 2px; flex: none; margin-inline-start: auto; }
 .git-section-head:hover .git-acts, .git-file:hover .git-acts, .git-file:focus-within .git-acts { display: flex; }
 .git-act { width: 22px; height: 22px; border-radius: 5px; display: grid; place-items: center; color: var(--muted); }
 .git-act:hover { background: var(--active); color: var(--text); }
@@ -126,37 +126,37 @@
 .git-file { cursor: pointer; }
 .git-file .chg-dir { flex: 1; }
 
-.commit-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px; border-radius: 7px; text-align: left; font-size: 13px; }
+.commit-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; padding: 4px 8px; border-radius: 7px; text-align: start; font-size: 13px; }
 .commit-row:hover, .commit-row.open { background: var(--hover); }
 .commit-subject { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .commit-meta { flex: none; color: var(--faint); font-size: 11.5px; }
 .commit-files { margin: 0 0 4px 22px; }
 .git-avatar { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 700; }
 
-.branch-menu { position: absolute; z-index: 20; top: 34px; left: 0; width: min(340px, calc(100vw - 24px)); max-height: 60vh; display: flex; flex-direction: column; background: var(--surface, var(--bg)); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); overflow: hidden; }
+.branch-menu { position: absolute; z-index: 20; top: 34px; inset-inline-start: 0; width: min(340px, calc(100vw - 24px)); max-height: 60vh; display: flex; flex-direction: column; background: var(--surface, var(--bg)); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); overflow: hidden; }
 .branch-filter { flex: none; margin: 8px; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
 .branch-filter:focus { outline: none; border-color: var(--accent); }
 .branch-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 6px 8px; }
 .branch-list h5 { display: flex; align-items: center; gap: 6px; margin: 8px 6px 4px; color: var(--faint); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
 .branch-list h5 .i { width: 12px; height: 12px; }
-.branch-row { display: flex; align-items: center; gap: 6px; width: 100%; height: 30px; padding: 0 6px; border-radius: 7px; text-align: left; font-size: 13px; }
+.branch-row { display: flex; align-items: center; gap: 6px; width: 100%; height: 30px; padding: 0 6px; border-radius: 7px; text-align: start; font-size: 13px; }
 .branch-row:hover { background: var(--hover); }
 .branch-row .i { width: 14px; height: 14px; flex: none; }
 .branch-row.create { color: var(--accent); }
 .branch-check { flex: none; width: 14px; }
 .branch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .branch-row.current .branch-name { font-weight: 600; }
-.branch-time { flex: none; width: 46px; color: var(--faint); font-size: 11.5px; text-align: right; }
+.branch-time { flex: none; width: 46px; color: var(--faint); font-size: 11.5px; text-align: end; }
 
 /* Narrow windows: the side bar is a full-height drawer over the top bar. It covers the top bar's own right-panel toggle,
    so the drawer's close button is the way out; the scrim above the top bar blocks the rest. */
 .right-scrim { display: none; }
 @media (max-width: 760px) {
   .right-scrim { display: block; position: absolute; z-index: 36; inset: 0; background: rgba(0, 0, 0, .12); }
-  .right-panel { position: absolute; z-index: 37; top: 0; right: 0; bottom: 0; width: min(340px, 90vw) !important; max-width: none; margin-top: 0 !important; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); }
+  .right-panel { position: absolute; z-index: 37; top: 0; inset-inline-end: 0; bottom: 0; width: min(340px, 90vw) !important; max-width: none; margin-top: 0 !important; box-shadow: 0 8px 30px rgba(0, 0, 0, .18); }
   .right-resize { display: none; }
   .right-tabs { overflow-x: auto; }
   .right-tab { flex: none; padding: 0 5px; }
-  .right-tabs .right-close { position: sticky; right: 0; background: var(--bg); }
+  .right-tabs .right-close { position: sticky; inset-inline-end: 0; background: var(--bg); }
   .right-tabs .right-close:hover { background: var(--hover); }
 }

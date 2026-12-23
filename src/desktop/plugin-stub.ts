@@ -3,3 +3,4 @@ export const pluginText = {} as Record<string, { title: string; migration: { tit
 export function PluginsPanel(): null {
   return null;
 }
+export const pluginTextFor = (_locale: unknown) => pluginText;

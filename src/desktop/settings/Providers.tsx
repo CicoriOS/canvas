@@ -2,7 +2,7 @@ import { Check, ExternalLink, KeyRound, Plus, RefreshCw, Search, X } from "lucid
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { PROVIDER_APIS, type ProviderAccount, type ProviderApi, type ProviderCustom, type ProviderCustomInput, type ProviderOAuthFlow, type ProviderOAuthProvider, type ProviderPreset, type ProvidersApi, type ProvidersView } from "../../core/settings";
 import type { ProviderQuotaWindow, ThirdPartyQuotaSnapshot } from "../../core/types";
-import { getLocale, useT, type MessageKey } from "../../i18n";
+import { getLocale, htmlLang, useT, type MessageKey } from "../../i18n";
 import { providerLogo } from "../../ui/provider-logos";
 import { UsageMeter } from "../../ui/UsageMeter";
 
@@ -72,14 +72,14 @@ function initials(name: string): string {
 function timeUntil(at: number, now: number): string {
   const minutes = Math.ceil((at - now) / 60_000);
   if (minutes <= 0) return "";
-  const relative = new Intl.RelativeTimeFormat(getLocale() === "zh" ? "zh-CN" : "en", { numeric: "auto" });
+  const relative = new Intl.RelativeTimeFormat(htmlLang(getLocale()), { numeric: "auto" });
   if (minutes < 60) return relative.format(minutes, "minute");
   const hours = Math.round(minutes / 60);
   return hours < 24 ? relative.format(hours, "hour") : relative.format(Math.round(hours / 24), "day");
 }
 
 function clockTime(at: number): string {
-  return new Date(at).toLocaleTimeString(getLocale() === "zh" ? "zh-CN" : "en", { hour: "2-digit", minute: "2-digit" });
+  return new Date(at).toLocaleTimeString(htmlLang(getLocale()), { hour: "2-digit", minute: "2-digit" });
 }
 
 function ProviderMark({ id, name }: { id: string; name: string }) {

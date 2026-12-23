@@ -5,14 +5,14 @@ html[data-shell="desktop"] :is(#topbar, .brand, .set-top, .tab-bar) { -webkit-ap
 html[data-shell="desktop"] :is(#topbar, .brand, .set-top) :is(button, input, #title) { -webkit-app-region: no-drag; }
 html[data-shell="desktop"] .tab-bar :is(.tab, .tab-new, .tab-title-edit) { -webkit-app-region: no-drag; }
 html[data-shell="desktop"] .set-back { -webkit-app-region: no-drag; }
-html[data-shell="desktop"]:not([data-platform="darwin"]) #topbar { padding-right: 0; }
+html[data-shell="desktop"]:not([data-platform="darwin"]) #topbar { padding-inline-end: 0; }
 
 /* Keep the native macOS buttons clear and use the same title bar height in every view. */
 html[data-shell="desktop"][data-platform="darwin"] { --traffic-light-inset: 88px; }
 html[data-shell="desktop"][data-platform="darwin"] #app { --topbar-h: inherit; }
-html[data-shell="desktop"][data-platform="darwin"] #topbar { padding-right: 12px; }
+html[data-shell="desktop"][data-platform="darwin"] #topbar { padding-inline-end: 12px; }
 html[data-shell="desktop"][data-platform="darwin"] #app.side-hidden #topbar,
-html[data-shell="desktop"][data-platform="darwin"] .set-top { padding-left: var(--traffic-light-inset); }
+html[data-shell="desktop"][data-platform="darwin"] .set-top { padding-inline-start: var(--traffic-light-inset); }
 @media (width > 760px) {
   html[data-shell="desktop"][data-platform="darwin"] #sidebar .brand {
     min-height: var(--topbar-h); padding: 0 16px 0 var(--traffic-light-inset);
@@ -20,10 +20,10 @@ html[data-shell="desktop"][data-platform="darwin"] .set-top { padding-left: var(
 }
 @media (max-width: 760px) {
   /* The sidebar drawer starts below the title bar; the top bar spans the window even when the drawer is open. */
-  html[data-shell="desktop"][data-platform="darwin"] #topbar { padding-left: var(--traffic-light-inset); }
+  html[data-shell="desktop"][data-platform="darwin"] #topbar { padding-inline-start: var(--traffic-light-inset); }
 }
 
-.win-controls { display: flex; align-self: stretch; margin-left: 6px; }
+.win-controls { display: flex; align-self: stretch; margin-inline-start: 6px; }
 .win-controls button { width: 46px; display: inline-flex; align-items: center; justify-content: center; color: var(--muted); -webkit-app-region: no-drag; }
 .win-controls button:hover { background: var(--hover); color: var(--text); }
 .win-controls .close:hover { background: #e5384a; color: #fff; }
@@ -37,7 +37,7 @@ html[data-glass] #stage { background: var(--bg); }
   html[data-glass] #sidebar {
     --hover: rgba(0, 0, 0, .06); --active: rgba(0, 0, 0, .1); --line: rgba(0, 0, 0, .08);
     background: color-mix(in srgb, var(--side) 40%, transparent);
-    border-right-color: transparent;
+    border-inline-end-color: transparent;
   }
   html[data-glass][data-theme="dark"] #sidebar { --hover: rgba(255, 255, 255, .07); --active: rgba(255, 255, 255, .12); --line: rgba(255, 255, 255, .09); }
 }
@@ -52,7 +52,7 @@ html[data-drop-target="workspace"] #sidebar .drop-hint {
 
 /* The settings gear's update dot (ADR 0046 §6). */
 #side-user .gear { position: relative; }
-.gear-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--side); }
+.gear-dot { position: absolute; top: 5px; inset-inline-end: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--side); }
 
 /* The window close prompt (ADR 0046 §5): background or quit, with "don't ask again". */
 .close-prompt-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgb(0 0 0 / 34%); }
@@ -76,7 +76,7 @@ html[data-shell="desktop"] :is(.transcript, .sub-body, .file-body, .chg-diff, #r
 
 /* Right-click menu of a workspace row. */
 #ws-menu { position: fixed; z-index: 80; min-width: 216px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 30px rgba(0, 0, 0, .16); }
-#ws-menu button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 7px 10px; border-radius: 8px; text-align: left; font-size: 13.5px; }
+#ws-menu button { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; width: 100%; padding: 7px 10px; border-radius: 8px; text-align: start; font-size: 13.5px; }
 #ws-menu button:hover, #ws-menu button:focus-visible { background: var(--hover); outline: 0; }
 #ws-menu small { color: var(--muted); font-size: 11.5px; }
 /* Rows the settings preview adds above the footer (the preview is the desktop's). */

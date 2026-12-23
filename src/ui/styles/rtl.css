@@ -1,0 +1,161 @@
+/* First RTL version: Arabic and Uyghur mirror the shell, while technical content stays LTR. */
+
+/* Code, paths, diffs, math and diagrams keep their internal left-to-right order. */
+html[dir="rtl"] code,
+html[dir="rtl"] pre,
+html[dir="rtl"] kbd,
+html[dir="rtl"] samp,
+html[dir="rtl"] .katex,
+html[dir="rtl"] .katex-display,
+html[dir="rtl"] .mermaid-box,
+html[dir="rtl"] .svg-box,
+html[dir="rtl"] .diff,
+html[dir="rtl"] .dl,
+html[dir="rtl"] .trash-path,
+html[dir="rtl"] .composer-ws,
+html[dir="rtl"] .link-frame pre,
+html[dir="rtl"] .sg-preview pre {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+html[dir="rtl"] pre,
+html[dir="rtl"] .diff,
+html[dir="rtl"] .dl,
+html[dir="rtl"] .trash-path,
+html[dir="rtl"] .composer-ws {
+  text-align: left;
+}
+
+/* Let user-entered prose pick its own direction from the first strong character. */
+html[dir="rtl"] input,
+html[dir="rtl"] textarea {
+  unicode-bidi: plaintext;
+}
+
+/* Conversation text may be Chinese, English or Arabic; order it by content, not by the UI locale. */
+html[dir="rtl"] .bubble,
+html[dir="rtl"] .md,
+html[dir="rtl"] .asst-text,
+html[dir="rtl"] .tool .tb,
+html[dir="rtl"] .think-body,
+html[dir="rtl"] .queue-text,
+html[dir="rtl"] .dlg-body {
+  unicode-bidi: plaintext;
+}
+
+/* Directional glyphs mirror in RTL. */
+html[dir="rtl"] .chev,
+html[dir="rtl"] .ws-chev .chev,
+html[dir="rtl"] .queue-chev,
+html[dir="rtl"] .tree-chev,
+html[dir="rtl"] .link-rpc-toggle .i,
+html[dir="rtl"] :is(.cloud-quotas, .local-quotas) [aria-expanded="false"] .i {
+  scale: -1 1;
+}
+
+html[dir="rtl"] .ws.open > .ws-head .chev,
+html[dir="rtl"] .tree-chev.open,
+html[dir="rtl"] .link-rpc-toggle .i.open {
+  rotate: -90deg;
+}
+
+html[dir="rtl"] .queue-toggle[aria-expanded="true"] .queue-chev {
+  rotate: 0deg;
+}
+
+html[dir="rtl"] :is(.cloud-quotas, .local-quotas) [aria-expanded="false"] .i {
+  rotate: 90deg;
+}
+
+/* Physical offsets that remain in shorthand rules. */
+html[dir="rtl"] .ws.aimed > .ws-head {
+  box-shadow: inset -2px 0 var(--accent);
+}
+
+html[dir="rtl"] .sess {
+  padding: 0 30px 0 10px;
+}
+
+html[dir="rtl"] .ws-empty {
+  padding: 4px 30px 6px 10px;
+}
+
+html[dir="rtl"] .queue-row,
+html[dir="rtl"] .queue-head {
+  padding: 6px 14px 6px 8px;
+}
+
+html[dir="rtl"] .queue-item {
+  padding: 5px 14px 5px 8px;
+}
+
+html[dir="rtl"] .edit-btn {
+  margin: 4px 0 0 4px;
+}
+
+html[dir="rtl"] .md blockquote {
+  padding: 2px 14px 2px 0;
+}
+
+html[dir="rtl"] .md li input[type="checkbox"] {
+  margin: 0 0 0 6px;
+}
+
+html[dir="rtl"] .split-main {
+  border-radius: 0 8px 8px 0;
+}
+
+html[dir="rtl"] .split-arrow {
+  border-radius: 8px 0 0 8px;
+}
+
+html[dir="rtl"] .sub-tab {
+  border-radius: 0 7px 0 0;
+}
+
+html[dir="rtl"] .ticks .tick-btn,
+html[dir="rtl"] .ticks > span,
+html[dir="rtl"] #toast,
+html[dir="rtl"] .pv-toast {
+  transform: translateX(50%);
+}
+
+html[dir="rtl"] .sw[aria-checked="true"] i {
+  transform: translateX(-16px);
+}
+
+html[dir="rtl"] .set-top {
+  background: linear-gradient(to left, var(--side) calc(var(--settings-nav-w) - 1px), var(--line) calc(var(--settings-nav-w) - 1px) var(--settings-nav-w), var(--bg) var(--settings-nav-w));
+}
+
+html[dir="rtl"] .image-lightbox {
+  padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-left)) 6px max(8px, env(safe-area-inset-right));
+}
+
+@media (max-width: 760px) {
+  html[dir="rtl"] #app.side-hidden #sidebar {
+    transform: translateX(105%);
+  }
+}
+
+/* Keep the window-control buttons and their reserved space on the physical macOS side. */
+html[dir="rtl"][data-shell="desktop"][data-platform="darwin"] #topbar {
+  padding-right: 12px;
+  padding-left: var(--traffic-light-inset);
+}
+
+html[dir="rtl"][data-shell="desktop"][data-platform="darwin"] #app.side-hidden #topbar,
+html[dir="rtl"][data-shell="desktop"][data-platform="darwin"] .set-top {
+  padding-right: 12px;
+  padding-left: var(--traffic-light-inset);
+}
+
+html[dir="rtl"][data-shell="desktop"][data-platform="darwin"] #sidebar .brand {
+  padding: 0 16px;
+}
+
+html[dir="rtl"] .win-controls {
+  margin-inline-start: 0;
+  margin-inline-end: 6px;
+}

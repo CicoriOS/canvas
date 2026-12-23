@@ -174,14 +174,14 @@ body {
   height: 22px;
 }
 .pv-prev {
-  left: 12px;
+  inset-inline-start: 12px;
 }
 .pv-next {
-  right: 12px;
+  inset-inline-end: 12px;
 }
 .pv-toast {
   position: absolute;
-  left: 50%;
+  inset-inline-start: 50%;
   bottom: 18px;
   transform: translateX(-50%);
   padding: 7px 12px;

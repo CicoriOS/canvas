@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { SettingsApi } from "../core/settings";
-import { useT } from "../i18n";
+import { appName } from "../i18n";
 import { useClientState } from "./client-context";
 import { desktop } from "./desktop";
 import { FEATURES } from "./features";
@@ -21,7 +21,6 @@ const SettingsPage = import.meta.env.MODE === "connect" ? undefined : lazy(() =>
 
 /** The single-conversation app: the web client and the PWA. The desktop's multi-tab shell is `ui/tabs/TabsApp`. */
 export function App({ profileUrl, settingsApi }: { profileUrl?: string; settingsApi?: SettingsApi }) {
-  const t = useT();
   const empty = useClientState((s) => !s.autoPreview && s.turns.length === 0 && !s.loading);
   // Before the first workspace there is nothing to work in: the message box gives way to the path box, and the chrome that needs a workspace goes.
   const noWorkspace = useClientState((s) => s.workspacesLoaded && s.workspaces.length === 0 && !s.activeCwd);
@@ -36,8 +35,8 @@ export function App({ profileUrl, settingsApi }: { profileUrl?: string; settings
   }, []);
 
   useEffect(() => {
-    if (!desktop) document.title = t("app.title");
-  }, [t]);
+    if (!desktop) document.title = appName();
+  }, []);
 
   useEffect(() => {
     if (!FEATURES.settings) return;

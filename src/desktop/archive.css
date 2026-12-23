@@ -79,7 +79,7 @@
   border-radius: 10px;
 }
 .archive-row:hover, .archive-row:focus-within { background: var(--hover); }
-.archive-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 8px; text-align: left; }
+.archive-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border-radius: 8px; text-align: start; }
 .archive-row-title { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 13.5px; }
 .archive-row-title:not(:has(.archive-open-badge)) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .archive-open-badge { flex: none; padding: 0 6px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); font-size: 10.5px; font-weight: 600; }
@@ -125,7 +125,7 @@
 .trash-continue { border-color: var(--line2); }
 .trash-confirm { border-color: var(--danger); background: var(--danger); color: #fff; }
 .trash-confirm:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 86%, #000); }
-.trash-dialog.danger .trash-back { margin-right: auto; }
+.trash-dialog.danger .trash-back { margin-inline-end: auto; }
 
 @media (max-width: 720px) {
   .archive-backdrop { padding: 12px; }

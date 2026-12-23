@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { getLocale, subscribeLocale } from "../i18n";
+import { getLocale, isChineseLocale, subscribeLocale } from "../i18n";
 
 export type SafeguardLanguagePref = "follow" | "zh" | "en";
 
@@ -47,7 +47,7 @@ export function useSafeguardLanguagePref(): SafeguardLanguagePref {
  */
 export function resolveSafeguardLanguage(): string {
   const effective = pref === "follow" ? getLocale() : pref;
-  return effective === "zh" ? "Chinese (Simplified)" : "English";
+  return isChineseLocale(effective) ? "Chinese (Simplified)" : "English";
 }
 
 export function subscribeSafeguardLanguage(cb: () => void): () => void {

@@ -1,6 +1,6 @@
 import { useId } from "react";
 import type { MessageKey } from "../../i18n";
-import { setLocale, useLocalePreference, useT } from "../../i18n";
+import { LOCALE_NAMES, LOCALES, htmlDir, htmlLang, setLocale, useLocalePreference, useT, type LocalePreference } from "../../i18n";
 import { cx } from "../../ui/format";
 import { setDockAutoClose, useDockAutoClose } from "../../ui/Dock";
 import { setTheme, useTheme } from "../../ui/theme";
@@ -64,12 +64,14 @@ function LanguageControl({ label }: { label: string }) {
   const preference = useLocalePreference();
   return (
     <select className="set-select" aria-label={label} value={preference} onChange={(event) => {
-      const next = event.currentTarget.value;
-      if (next === "zh" || next === "en" || next === "system") setLocale(next);
+      setLocale(event.currentTarget.value as LocalePreference);
     }}>
       <option value="system">{t("set.opt.system")}</option>
-      <option value="zh">简体中文</option>
-      <option value="en">English</option>
+      {LOCALES.map((locale) => (
+        <option key={locale} value={locale} lang={htmlLang(locale)} dir={htmlDir(locale)}>
+          {LOCALE_NAMES[locale]}
+        </option>
+      ))}
     </select>
   );
 }

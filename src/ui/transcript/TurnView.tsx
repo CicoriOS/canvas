@@ -231,7 +231,7 @@ export const TurnView = memo(function TurnView({ turn, index, isLast, tools }: {
       {turn.compaction && <CompactionNote mark={turn.compaction} />}
       {(turn.user.text || !!turn.user.images?.length) && (
         <div className="msg user">
-          <div className="bubble">
+          <div className="bubble" dir="auto">
             {turn.user.images?.map((im, i) => (
               <ImageZoom key={i} items={userImages} index={i} className="att-zoom">
                 <img className="att" alt="" src={`data:${im.mimeType};base64,${im.data}`} />
@@ -270,7 +270,7 @@ export const TurnView = memo(function TurnView({ turn, index, isLast, tools }: {
               const last = block.id === view.finalTextId;
               const showActions = finished && (!block.withTool || (last && !live));
               return (
-                <div key={block.id} className="asst-text">
+                <div key={block.id} className="asst-text" dir="auto">
                   <Markdown text={block.text} />
                   {showActions && (
                     <div className="actions">

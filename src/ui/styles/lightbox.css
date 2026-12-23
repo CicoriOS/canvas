@@ -56,5 +56,5 @@
   transform: translateY(-50%);
   background: rgb(0 0 0 / 65%);
 }
-.image-lightbox .image-lightbox-prev { left: max(8px, env(safe-area-inset-left)); }
-.image-lightbox .image-lightbox-next { right: max(8px, env(safe-area-inset-right)); }
+.image-lightbox .image-lightbox-prev { inset-inline-start: max(8px, env(safe-area-inset-left)); }
+.image-lightbox .image-lightbox-next { inset-inline-end: max(8px, env(safe-area-inset-right)); }

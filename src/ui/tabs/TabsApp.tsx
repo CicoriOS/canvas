@@ -24,7 +24,7 @@ import { Toast } from "../Toast";
 import { isMobile } from "../viewport";
 import { WorkspaceDialog } from "../WorkspaceDialog";
 import { PluginsPanel } from "../../desktop/settings/PluginsPanel";
-import { pluginText } from "../../desktop/plugins-i18n";
+import { pluginTextFor } from "../../desktop/plugins-i18n";
 import { TabDraftContext } from "./draft";
 import { DemoWorkspace } from "./demo-workspace";
 import { TabBar, tabInsertIndex } from "./TabBar";
@@ -455,7 +455,7 @@ function TabbedChrome({ groups, runtime, previewScreenX, profileUrl, settingsApi
           <SettingsPage profileUrl={profileUrl} api={settingsApi} onClose={() => setSettings(false)}
             pluginPage={desktop?.plugins ? {
               api: desktop.plugins,
-              text: pluginText[getLocale()],
+              text: pluginTextFor(getLocale()),
               Panel: PluginsPanel,
             } : undefined} />
         </Suspense>

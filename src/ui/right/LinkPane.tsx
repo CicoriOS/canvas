@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import { useLocale, useT } from "../../i18n";
+import { isChineseLocale, useLocale, useT } from "../../i18n";
 import { useClient } from "../client-context";
 import { cx } from "../format";
 import type { LinkSnapshot } from "../link-context";
@@ -62,7 +62,7 @@ export function LinkPane({ link }: { link: LinkSnapshot }) {
                 {link.fingerprint.map((mark, i) => (
                   <div key={i}>
                     <div className="g">{mark.emoji}</div>
-                    <div className="n">{locale === "zh" ? mark.zh : mark.en}</div>
+                    <div className="n">{isChineseLocale(locale) ? mark.zh : mark.en}</div>
                   </div>
                 ))}
               </div>

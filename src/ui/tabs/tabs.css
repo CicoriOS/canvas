@@ -4,7 +4,7 @@
 .side-top.triad .pill:first-child { flex: 1 1 auto; min-width: 0; padding: 0 12px; }
 .side-top.triad .pill:not(:first-child) { flex: none; width: 36px; padding: 0; }
 /* The workspace row's arrow is its own control (ADR 0066 §3.2): it expands, the row body opens a new tab. */
-.ws-chev { flex: none; display: grid; place-items: center; width: 18px; height: 24px; margin-left: -4px; border-radius: 6px; color: inherit; }
+.ws-chev { flex: none; display: grid; place-items: center; width: 18px; height: 24px; margin-inline-start: -4px; border-radius: 6px; color: inherit; }
 .ws-chev:hover { background: var(--hover); }
 .ws-chev .chev { width: 14px; height: 14px; }
 
@@ -24,13 +24,13 @@
 .tab-dot { width: 7px; height: 7px; border-radius: 50%; background: transparent; }
 .tab-dot[data-unseen] { background: var(--danger); }
 .tab-status[data-has-status] .tab-dot { position: absolute; inset: -2px -2px auto auto; box-shadow: 0 0 0 1px var(--surface); }
-.tab-title { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.tab-title { flex: 1; min-width: 0; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; }
 .tab-title-edit { flex: 1; min-width: 0; font: inherit; color: var(--text); border: 1px solid var(--line2); border-radius: 5px; padding: 1px 5px; outline: none; background: var(--surface); }
 .tab-x { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: var(--muted); opacity: 0; }
 .tab:hover .tab-x, .tab[data-active] .tab-x, .tab-x:focus-visible { opacity: 1; }
 .tab-x:hover { background: var(--hover); color: var(--text); }
 .tab-x .i { width: 13px; height: 13px; }
-.tab-new { flex: none; align-self: center; display: grid; place-items: center; width: 28px; height: 28px; margin-left: 4px; margin-bottom: 2px; border-radius: 8px; color: var(--muted); }
+.tab-new { flex: none; align-self: center; display: grid; place-items: center; width: 28px; height: 28px; margin-inline-start: 4px; margin-bottom: 2px; border-radius: 8px; color: var(--muted); }
 .tab-new:hover { background: var(--hover); color: var(--text); }
 .tab-new .i { width: 16px; height: 16px; }
 .tab-insert { flex: none; width: 2px; margin: 5px 0; border-radius: 2px; background: var(--accent); }

@@ -10,7 +10,7 @@ import { useActions, useClientState, useReadOnly } from "./client-context";
 import { baseName, cx, plainTitle, relativeTime } from "./format";
 import { ArchiveIcon, ChevronIcon, EditIcon, FolderIcon, FolderPlusIcon, DeviceIcon, IncognitoIcon, PinIcon } from "./icons";
 import { Ring, type tabRing } from "./ring";
-import { useT } from "../i18n";
+import { appName, useT } from "../i18n";
 
 // The desktop app has its own footer with the signed-in user; the browser build never downloads it.
 const DesktopAccountFooter = import.meta.env.MODE === "connect" ? undefined : lazy(() => import("../desktop/AccountFooter"));
@@ -169,7 +169,7 @@ export function Sidebar({ onAddWorkspace, onNavigate, onOpenSettings, tabs }: { 
     <aside id="sidebar" data-drop={desktop && !tabs?.remote ? WORKSPACE_DROP : undefined}>
       <div className="brand">
         <img src={`${import.meta.env.BASE_URL}${account?.isChinaMainland ? "canvas-cubegarden.svg" : "canvas-cicori.svg"}`} alt="" width={30} height={30} />
-        <span>{import.meta.env.MODE === "connect" ? t("app.title") : account?.isChinaMainland ? "画卷" : "Cicori Canvas"}</span>
+        <span>{appName()}</span>
       </div>
       {!readOnly && (
       <div className={cx("side-top", tabs && "triad")}>

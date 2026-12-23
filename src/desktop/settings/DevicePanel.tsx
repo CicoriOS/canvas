@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { DeviceSettings, SettingsApi } from "../../core/settings";
-import { getLocale, useT } from "../../i18n";
+import { getLocale, isChineseLocale, useT } from "../../i18n";
 import { useActions, useClientState, useReadOnly } from "../../ui/client-context";
 import { useUpdateBadges } from "../updater";
 import { CoreRow } from "./CoreRow";
@@ -73,7 +73,7 @@ export function DevicePanel({ api }: { api?: SettingsApi["device"] }) {
     }
     void run(async () => setInfo(await api.setRemote(!info.remote)));
   };
-  const names = info?.fingerprint ? (getLocale() === "zh" ? info.fingerprint.zh : info.fingerprint.en) : [];
+  const names = info?.fingerprint ? (isChineseLocale(getLocale()) ? info.fingerprint.zh : info.fingerprint.en) : [];
 
   return (
     <>

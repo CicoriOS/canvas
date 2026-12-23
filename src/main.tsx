@@ -6,7 +6,7 @@ import type { HostApi, RpcTransport } from "./core/types";
 import type { DesktopHost } from "./desktop/protocol";
 import type { DesktopBackend } from "./desktop/backend";
 import { ClosePrompt } from "./desktop/close-prompt";
-import { getLocale } from "./i18n";
+import { applyDocumentLocale, getLocale } from "./i18n";
 import { App } from "./ui/App";
 import { ClientProvider } from "./ui/client-context";
 import { desktop } from "./ui/desktop";
@@ -19,8 +19,9 @@ import "./ui/styles/notice.css";
 import "./ui/styles/right.css";
 import "./ui/styles/settings.css";
 import "./ui/styles/desktop.css";
+import "./ui/styles/rtl.css";
 
-document.documentElement.lang = getLocale() === "zh" ? "zh-CN" : "en";
+applyDocumentLocale(getLocale());
 if (desktop) {
   document.documentElement.dataset.shell = "desktop";
   document.documentElement.dataset.platform = desktop.platform;

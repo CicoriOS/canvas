@@ -93,12 +93,12 @@ export const Markdown = memo(function Markdown({ text }: { text: string }) {
   };
   return (
     <>
-      {blocks.map((b, i) => (b.kind === "html" ? <div key={i} className="md" onClick={openImage} dangerouslySetInnerHTML={{ __html: b.html }} /> : <Diagram key={`${i}:${b.src}`} src={b.src} />))}
+      {blocks.map((b, i) => (b.kind === "html" ? <div key={i} className="md" dir="auto" onClick={openImage} dangerouslySetInnerHTML={{ __html: b.html }} /> : <Diagram key={`${i}:${b.src}`} src={b.src} />))}
     </>
   );
 });
 
 export const UserMessageMarkdown = memo(function UserMessageMarkdown({ text }: { text: string }) {
   const html = useMemo(() => userMessageHtml(text), [text]);
-  return html === undefined ? <>{text}</> : <div className="md user-md" dangerouslySetInnerHTML={{ __html: html }} />;
+  return html === undefined ? <>{text}</> : <div className="md user-md" dir="auto" dangerouslySetInnerHTML={{ __html: html }} />;
 });

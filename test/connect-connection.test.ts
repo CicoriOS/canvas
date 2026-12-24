@@ -103,6 +103,7 @@ function relayDeps(w: World, device: string, userId: string): RelayDeps {
     fetch: (async (input: string | URL | Request) => {
       const url = String(input);
       const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+      if (url === "/cgi/domains") return json(200, { dashboard: ["cgs.example"], api: [] });
       if (url.endsWith("/cgi/auth/refresh")) {
         if (w.refreshStatus === 200) {
           authed = true;
@@ -316,6 +317,112 @@ test("first connection: fingerprint to confirm, then the password, then the host
   await expect(c.host.openChild("/w")).resolves.toMatchObject({ cwd: "/w" });
   expect(w.devices.at(-1)!.seen.findLast((m) => m.k === "req")).toMatchObject({ method: "POST", path: "/api/children", body: { cwd: "/w" } });
   expect(w.credentials.browsers.map((b) => b.name)).toEqual(["Chrome on Linux"]);
+});
+
+test("Conduit rotates only eligible Relay upgrades, with a new dashboard ticket on every attempt", async () => {
+  const w = await world();
+  const deps = relayDeps(w, "7", "42");
+  deps.origin = new URL("https://ai.cicori.com/conduit/42/7");
+  let tickets = 0;
+  let probes = 0;
+  deps.fetch = async (input, init) => {
+    if (input === "/cgi/domains") return Response.json({
+      dashboard: ["ai.cicori.com", "ai.cubegarden.cn"], api: ["infer.example"],
+      edges: [
+        { id: "infer", inference: true, relay: false, endpoints: ["https://infer.example"] },
+        { id: "bad", inference: true, relay: true, endpoints: ["https://other.example", "https://user@one.example", "https://one.example/path"] },
+        { id: "relay", inference: false, relay: true, endpoints: ["https://one.example:443", "https://two.example:8443"] },
+      ],
+    });
+    if (input === "/cgi/remote/tickets" && init?.method === "POST") return Response.json({ ticket: `T${++tickets}` });
+    if (input === "https://one.example/cgi/tunnel/health") {
+      probes++;
+      return new Response(null, { status: 204 });
+    }
+    throw new Error("unexpected destination");
+  };
+  deps.createSocket = url => {
+    const socket = new FakeSocket(url, () => {});
+    socket.readyState = 0;
+    w.sockets.push(socket);
+    queueMicrotask(() => socket.drop(w.sockets.length < 7 ? 1006 : 4403));
+    return socket as unknown as WebSocket;
+  };
+  const c = new RelayConnection("42", "7", deps);
+  open.push(c);
+  await c.start();
+  await until(c, "forbidden");
+  expect(probes).toBe(2);
+  expect(w.sockets.map(s => s.url)).toEqual(Array.from({ length: 7 }, (_, i) =>
+    `wss://${i === 6 ? "two.example:8443" : "one.example"}/cgi/relay?ticket=T${i + 1}`));
+  expect(c.address).toBe("wss://two.example:8443/cgi/relay");
+});
+
+test("the second panel may send a relay-only ticket even with no inference hosts", async () => {
+  const w = await world();
+  const deps = relayDeps(w, "7", "42");
+  deps.origin = new URL("https://ai.cubegarden.cn/conduit/42/7");
+  const fetch = deps.fetch;
+  deps.fetch = async (input, init) => input === "/cgi/domains" ? Response.json({
+    api: [], edges: [{ id: "relay", inference: false, relay: true, endpoints: ["https://relay.example"] }],
+  }) : fetch(input, init);
+  const c = new RelayConnection("42", "7", deps);
+  open.push(c);
+  await c.start();
+  expect(w.sockets.map(s => s.url)).toEqual(["wss://relay.example/cgi/relay?ticket=T"]);
+});
+
+test("Conduit rejects empty, untrusted, redirected and ambiguous relay publications before exchanging a ticket", async () => {
+  const w = await world();
+  const panel = "https://ai.cicori.com";
+  const relay = { id: "relay", inference: false, relay: true, endpoints: ["https://r.example"] };
+  const listing = { dashboard: ["ai.cicori.com", "ai.cubegarden.cn"], api: [], edges: [relay] };
+  const redirected = Response.json(listing);
+  Object.defineProperty(redirected, "redirected", { value: true });
+  const wrongSource = Response.json(listing);
+  Object.defineProperty(wrongSource, "url", { value: "https://other.example/cgi/domains" });
+  for (const [origin, response] of [
+    [panel, Response.json({ api: ["api.example"], edges: [] })],
+    [panel, Response.json({ ...listing, edges: [] })],
+    [panel, Response.json({ api: [], dashboard: listing.dashboard })],
+    [panel, Response.json({ api: ["r.example"], dashboard: listing.dashboard })],
+    [panel, Response.json({ ...listing, edges: [{ ...relay, endpoints: ["https://r.example", "https://r.example:8443"] }] })],
+    [panel, Response.json({ ...listing, edges: [relay, { ...relay, id: "other", relay: false, inference: true, endpoints: ["https://r.example:8443"] }] })],
+    [panel, Response.json({ ...listing, edges: [{ ...relay, endpoints: ["https://ai.cubegarden.cn:8443", "https://127.1", "https://host.local"] }] })],
+    [panel, redirected],
+    [panel, wrongSource],
+    ["https://other.example", Response.json(listing)],
+    ["https://other.example", Response.json({ ...listing, api: ["r.example"] })],
+    ["https://ai.cicori.com:8443", Response.json(listing)],
+    ["http://ai.cicori.com", Response.json(listing)],
+  ] as const) {
+    const deps = relayDeps(w, "7", "42");
+    deps.origin = new URL(origin);
+    const requests: string[] = [];
+    deps.fetch = async input => { requests.push(String(input)); return response; };
+    const c = new RelayConnection("42", "7", deps);
+    open.push(c);
+    await c.start();
+    expect(c.getSnapshot().phase).toBe("error");
+    expect(requests).toEqual(["/cgi/domains"]);
+  }
+  expect(w.sockets).toHaveLength(0);
+});
+
+test("desktop tickets never fall back to a fixed panel or an invalid relay origin", async () => {
+  const w = await world();
+  for (const relayEndpoints of [undefined, [], ["https://ai.cubegarden.cn"], ["https://127.0.0.1"], ["https://relay.example/"], ["https://relay.example"]]) {
+    const deps = relayDeps(w, "7", "42");
+    deps.origin = new URL("https://ai.cicori.com");
+    deps.ticket = async () => ({ ticket: "T", relayEndpoints });
+    const c = new RelayConnection("42", "7", deps);
+    open.push(c);
+    await c.start();
+    if (relayEndpoints?.[0] !== "https://relay.example") expect(c.getSnapshot().phase).toBe("error");
+    if (relayEndpoints === undefined) expect(c.getSnapshot().problem).toBe(t("login.err.unknown_method"));
+    if (relayEndpoints?.length === 0) expect(c.getSnapshot().problem).toBeUndefined();
+  }
+  expect(w.sockets.map(s => s.url)).toEqual(["wss://relay.example/cgi/relay?ticket=T"]);
 });
 
 test("a wrong password asks again and does not save a key", async () => {

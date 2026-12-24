@@ -1,7 +1,7 @@
 // One browser <-> device connection through the relay (ADR 0036). It owns the socket and the phase the page shows;
 // the mux (mux.ts) turns host calls and child streams into messages, and the shared wire library (@cgs/wire) does the
 // handshake, the pin and the encryption. Nothing here reads message content except to route it.
-import { BrowserSession, fingerprint, fromBase64, RtcDelivery, toBase64, UNKNOWN_CHILD_REASON, WireError, type Step, type WireEvent, type WireMessage } from "@cgs/wire";
+import { BrowserSession, edgeOrigin, fingerprint, fromBase64, PANEL_ORIGINS, readSiteDomains, RtcDelivery, toBase64, UNKNOWN_CHILD_REASON, WireError, type Step, type WireEvent, type WireMessage } from "@cgs/wire";
 import type { HostApi, RpcTransport } from "../core/types";
 import { t } from "../i18n";
 import { deviceStore, type DeviceStore } from "./browser-store";
@@ -55,7 +55,7 @@ type DiagnosticEvent = Diagnostic extends infer D ? D extends Diagnostic ? Omit<
 
 export interface RelayDeps extends RtcDeps {
   /** Desktop credentials stay in the local sidecar. Browser connections use the same-origin ticket endpoint. */
-  ticket?: () => Promise<string>;
+  ticket?: () => Promise<{ ticket: string; relayEndpoints?: string[] }>;
   scopeKey?: string;
   verifyInfo?: (info: unknown) => void;
   receiveMux?: (message: MuxMessage) => void;
@@ -101,6 +101,8 @@ const AUTH_LOCK = "cgs:auth-refresh";
 const FINGERPRINT_WINDOW_MS = 15 * 60_000;
 /** How long a returning tab waits for the device to answer before it calls the link dead. */
 const PROBE_MS = 5000;
+const UPGRADE_TIMEOUT_MS = 15_000;
+const UPGRADE_FAILURES_PER_PROBE = 3;
 
 /** A short, human name for this browser: "Chrome on Linux". The user can change it in the password form. */
 export function defaultBrowserName(ua: string): string {
@@ -162,6 +164,9 @@ export class RelayConnection {
   #state: RelayState;
   readonly #mux = new RelayMux((m) => this.#fromMux(m));
   #socket: WebSocket | null = null;
+  #relayOrigin?: string;
+  #upgradeFailures = 0;
+  #upgradeTimer: unknown;
   #session: BrowserSession | null = null;
   #rtc: RtcUpgrade | null = null;
   #rtcDelivery: RtcDelivery | null = null;
@@ -217,7 +222,7 @@ export class RelayConnection {
   }
   /** The relay endpoint this page dials, shown in the right side bar's Connection tab. */
   get address(): string {
-    const url = new URL("/cgi/relay", this.#deps.origin);
+    const url = new URL("/cgi/relay", this.#relayOrigin ?? this.#deps.origin);
     url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
     return `${url.protocol}//${url.host}${url.pathname}`;
   }
@@ -433,6 +438,7 @@ export class RelayConnection {
     const res = await this.#deps.fetch("/cgi/remote/tickets", {
       method: "POST",
       credentials: "same-origin",
+      redirect: "error",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ user_id: this.#userId, device_id: this.#deviceId }),
     });
@@ -441,7 +447,6 @@ export class RelayConnection {
   }
 
   async #ticket(): Promise<string> {
-    if (this.#deps.ticket) return this.#deps.ticket();
     let res = await this.#requestTicket();
     if (res.status === 401) {
       await this.#refreshSession();
@@ -463,15 +468,69 @@ export class RelayConnection {
     return body.ticket;
   }
 
+  async #selectOrigin(endpoints: string[] | undefined, generation: number): Promise<void> {
+    if (endpoints === undefined && !PANEL_ORIGINS.includes(this.#deps.origin.origin)) {
+      this.#relayOrigin = undefined;
+      this.#upgradeFailures = 0;
+      return;
+    }
+    if (endpoints === undefined && this.#deps.ticket) {
+      throw new Failure("error", t("login.err.unknown_method"));
+    }
+    if (!Array.isArray(endpoints) || !endpoints.length) throw new Failure("error");
+    const current = this.#relayOrigin;
+    const index = current ? endpoints.indexOf(current) : -1;
+    if (index < 0) {
+      this.#relayOrigin = endpoints[0];
+      this.#upgradeFailures = 0;
+    } else if (endpoints.length > 1 && this.#upgradeFailures > 0 && this.#upgradeFailures % UPGRADE_FAILURES_PER_PROBE === 0) {
+      // An opaque health response proves reachability, not Upgrade support.
+      // After the second failed round even a responding HTTP route is skipped.
+      const reachable = await this.#deps.fetch(`${current}/cgi/tunnel/health`, {
+        credentials: "omit", redirect: "error", cache: "no-store", mode: "no-cors", signal: AbortSignal.timeout(3000),
+      }).then(r => r.ok || r.type === "opaque", () => false);
+      if (generation !== this.#generation) return;
+      if (!reachable || this.#upgradeFailures >= 2 * UPGRADE_FAILURES_PER_PROBE) {
+        this.#relayOrigin = endpoints[(index + 1) % endpoints.length];
+        this.#upgradeFailures = 0;
+      }
+    }
+    const selected = edgeOrigin(this.#relayOrigin);
+    if (!selected || selected.origin !== this.#relayOrigin || selected.hostname === this.#deps.origin.hostname) {
+      throw new Failure("error");
+    }
+  }
+
   async #connect(name: string): Promise<void> {
     const generation = ++this.#generation;
     try {
-      const ticket = await this.#ticket();
+      let ticket: string;
+      if (this.#deps.ticket) {
+        const device = await this.#deps.ticket();
+        if (generation !== this.#generation) return;
+        await this.#selectOrigin(device.relayEndpoints, generation);
+        ticket = device.ticket;
+      } else {
+        const response = await this.#deps.fetch("/cgi/domains", {
+          mode: "same-origin", credentials: "omit", redirect: "error", cache: "no-store", signal: AbortSignal.timeout(10000),
+        });
+        const domains = await readSiteDomains(response, this.#deps.origin.origin);
+        if (!domains) throw new Failure("error");
+        const endpoints = domains.edges?.flatMap(edge => edge.relay ? edge.endpoints : []);
+        if (generation !== this.#generation) return;
+        await this.#selectOrigin(endpoints, generation);
+        if (generation !== this.#generation) return;
+        ticket = await this.#ticket();
+      }
       if (generation !== this.#generation) return;
-      const url = new URL("/cgi/relay", this.#deps.origin);
-      url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+      const url = new URL(this.address);
       url.searchParams.set("ticket", ticket);
-      this.#open(this.#deps.createSocket(url.href), generation, name);
+      try {
+        this.#open(this.#deps.createSocket(url.href), generation, name);
+      } catch {
+        this.#upgradeFailures++;
+        this.#closedByRelay(1006);
+      }
     } catch (e) {
       if (generation !== this.#generation) return;
       if (e instanceof Failure) this.#fail(e);
@@ -496,6 +555,8 @@ export class RelayConnection {
 
   #teardownSocketOnly(): void {
     this.#generation++;
+    this.#deps.clearTimeout(this.#upgradeTimer);
+    this.#upgradeTimer = undefined;
     this.#clearProbe();
     this.#rtc?.close();
     this.#rtc = null;
@@ -514,6 +575,22 @@ export class RelayConnection {
 
   #open(socket: WebSocket, generation: number, name: string): void {
     this.#socket = socket;
+    let opened = socket.readyState === WebSocket.OPEN;
+    if (opened) this.#upgradeFailures = 0;
+    else {
+      this.#upgradeTimer = this.#deps.setTimeout(() => {
+        if (generation !== this.#generation || opened || this.#closed) return;
+        this.#upgradeFailures++;
+        this.#closedByRelay(1006);
+      }, UPGRADE_TIMEOUT_MS);
+      socket.onopen = () => {
+        if (generation !== this.#generation || this.#closed) return;
+        opened = true;
+        this.#upgradeFailures = 0;
+        this.#deps.clearTimeout(this.#upgradeTimer);
+        this.#upgradeTimer = undefined;
+      };
+    }
     this.#sid = ""; // every socket is a new relay session: the previous sid made a reconnect ignore the relay's "open"
     this.#seq = 0;
     this.#control = false;
@@ -530,6 +607,7 @@ export class RelayConnection {
     };
     socket.onclose = (ev) => {
       if (this.#closed || generation !== this.#generation) return;
+      if (!opened && !CLOSE_PHASE[ev.code]) this.#upgradeFailures++;
       this.#closedByRelay(ev.code, ev.reason);
     };
   }

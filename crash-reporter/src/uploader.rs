@@ -206,13 +206,13 @@ pub fn submit(
         progress.pending = None;
     }
     if progress.pending.is_none() {
-        let mut origin = routes::select(&http, &login.base).ok_or(PRESIGN_FAILED)?;
+        let mut origin = routes::select(&http).ok_or(PRESIGN_FAILED)?;
         let mut route = progress.route_number(&origin);
         let mut result = presign(http_client(), &origin, &login.access_token, package.size, &package.sha256, &trace, route);
         if is_unauthorized(&result) {
             login = auth::credential(context, &http, Some(&login.access_token))?;
             refreshed = true;
-            origin = routes::select(&http, &login.base).ok_or(PRESIGN_FAILED)?;
+            origin = routes::select(&http).ok_or(PRESIGN_FAILED)?;
             route = progress.route_number(&origin);
             result = presign(http_client(), &origin, &login.access_token, package.size, &package.sha256, &trace, route);
         }
@@ -299,7 +299,7 @@ fn presign(
     Ok(signed)
 }
 
-fn presign_failure(status: StatusCode, body: impl Read) -> Failure {
+pub fn api_error_code(body: impl Read) -> Option<String> {
     #[derive(Deserialize)]
     struct ErrorReply {
         error: ErrorCode,
@@ -308,11 +308,13 @@ fn presign_failure(status: StatusCode, body: impl Read) -> Failure {
     struct ErrorCode {
         code: String,
     }
+    serde_json::from_reader::<_, ErrorReply>(body.take(4096)).ok().map(|reply| reply.error.code)
+}
 
+fn presign_failure(status: StatusCode, body: impl Read) -> Failure {
     // Only interpret known codes on their expected statuses; never display server-provided text.
     let failure = if matches!(status, StatusCode::BAD_REQUEST | StatusCode::FORBIDDEN) {
-        let reply = serde_json::from_reader::<_, ErrorReply>(body.take(4096)).ok();
-        match (status, reply.as_ref().map(|reply| reply.error.code.as_str())) {
+        match (status, api_error_code(body).as_deref()) {
             (StatusCode::BAD_REQUEST, Some("invalid_risk_proof")) => INVALID_RISK_PROOF,
             (StatusCode::FORBIDDEN, Some("crash_report_desktop_only")) => DESKTOP_REQUIRED,
             _ => PRESIGN_FAILED,

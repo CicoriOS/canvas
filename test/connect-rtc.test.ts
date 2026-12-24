@@ -236,7 +236,7 @@ async function setup({ answer = true, holdBarrier = false } = {}) {
   const timers = new Map<symbol, { ms: number; fn: () => void }>();
   const iceServers = [{ urls: "stun:rtc.example" }];
   const deps: RelayDeps = {
-    fetch: async () => Response.json({ ticket: "rtc-test-ticket" }),
+    fetch: async input => Response.json(input === "/cgi/domains" ? { dashboard: ["cgs.example"], api: [] } : { ticket: "rtc-test-ticket" }),
     idb: new IDBFactory(),
     origin: new URL("https://cgs.example/connect/1/2"),
     userAgent: "rtc-test",

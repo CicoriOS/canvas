@@ -1,5 +1,6 @@
 import { browserDeps, RelayConnection, RelayFailure, type RelayState } from "../connect/connection";
 import { RelayMux, type MuxMessage } from "../connect/mux";
+import { t } from "../i18n";
 import { desktop } from "../ui/desktop";
 import type { DesktopHost, RemoteBroker } from "./protocol";
 import { deviceKey, remoteCapabilities, type ControllerIdentity, type DeviceDirectory } from "./remote-devices";
@@ -75,9 +76,16 @@ export function runBroker(channel: RemoteBroker, host: DesktopHost) {
         const identity = await host.call<DeviceDirectory>("remote.devices");
         if (deviceKey(identity, target.id) !== key) throw new RelayFailure("login");
         if (!identity.items.some(d => d.id === target.id)) throw new RelayFailure("missing");
-        const result = await host.call<{ ticket: string; origin: string }>("remote.ticket", { device_id: target.id });
+        const result = await host.call<{ ticket: string; origin: string; relayEndpoints?: string[] }>("remote.ticket", { device_id: target.id });
         if (result.origin !== identity.origin) throw new RelayFailure("login");
-        return result.ticket;
+        // Older cores can return an API mirror instead of a panel as the identity origin.
+        if (result.relayEndpoints === undefined) {
+          const local = await desktop?.shell?.syncState();
+          if (local?.version === "1.0.0" || local?.version === "1.1.0") {
+            throw new RelayFailure("error", t("login.err.unknown_method"));
+          }
+        }
+        return result;
       },
       verifyInfo(info) {
         const next = remoteCapabilities(info);

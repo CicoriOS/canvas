@@ -36,9 +36,12 @@ AppImage 需要 Bun 且常规路径找不到时，会通过独立 Bash 探测交
 
 ## 开发
 
-需要 [Bun](https://bun.sh)。
+需要 [Bun](https://bun.sh)。将 [Coda](https://github.com/CicoriOS/coda) 和 [共享词库](https://github.com/CicoriOS/i18n) 分别检出到 `../coda` 和 `../i18n`。远控使用 Coda 1.2.0 的 Edge 入口；旧版本地核心请先在设置中升级。
 
 ```sh
+bun --cwd ../i18n install --frozen-lockfile
+bun --cwd ../i18n run build
+bun --cwd ../coda install --frozen-lockfile
 bun install
 bun run desktop            # Vite(热更新)+ Electron 窗口,使用内存演示后端
 bun --bun run test         # 测试

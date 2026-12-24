@@ -5,7 +5,6 @@
     "": {
       "name": "@cicori/canvas",
       "dependencies": {
-        "@cicorios/i18n": "0.1.0",
         "@fontsource-variable/noto-sans-sc": "^5.3.1",
         "@jsquash/jpeg": "^1.6.0",
         "cn-fontsource-975-maru-sc-regular": "^1.0.1",
@@ -16,6 +15,7 @@
         "mermaid": "^12.3.0",
       },
       "devDependencies": {
+        "@cicorios/i18n": "link:../i18n",
         "@resvg/resvg-wasm": "2.6.2",
         "@types/node": "^26.6.11",
         "@types/react": "^19.3.3",
@@ -49,7 +49,7 @@
 
     "@chevrotain/utils": ["@chevrotain/utils@13.2.0", "", {}, "sha512-SzKYY68rseOrb9KILVzPsl6SjkQtdWw01SRGB5aCVI5kFcHltQsOYV3JB0Ffst72DgkvHCyDQ0NLwxtmCCf97Q=="],
 
-    "@cicorios/i18n": ["@cicorios/i18n@0.1.0", "https://npm.pkg.github.com/download/@cicorios/i18n/0.1.0/87ecb8946a3bcc193583ab70d8287112d04d16a8", {}, "sha512-OGNxC6Abptjwtueqqd7xc4k/ZwUPdnnsPUXQ/Cz9IJmBBzElcoRwmcinSoPTofziuiH27fP5EDOY1rB1BZYehA=="],
+    "@cicorios/i18n": ["@cicorios/i18n@link:../i18n", {}],
 
     "@electron-internal/extract-zip": ["@electron-internal/extract-zip@1.0.10", "", {}, "sha512-3ZpfrVbqRKZ1/K0BjUfziapy3aZQzDeJX70SbsO8tc+gGlzJYnFAgZGE8LtxMV19RsoF8+Uwvd04FtIiMD4KyA=="],
 

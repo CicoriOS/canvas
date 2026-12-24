@@ -23,31 +23,24 @@ const PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 /// How long a better-ranked candidate may still answer once a lower-ranked one has passed (client: `patienceMs`).
 const PATIENCE: Duration = Duration::from_secs(3);
 
-/// The origin requests may go to. `CICORI_BASE_URL` replaces the whole list (a test server must never fall back to
-/// production); otherwise the client's seeds, with the credential's logical origin appended when it is not among them.
-pub fn select(http: &Client, logical: &Url) -> Option<Url> {
+/// Credentials identify the login, not an upload destination. Only the embedded panels or
+/// an explicit CICORI_BASE_URL may receive report and token requests.
+pub fn select(http: &Client) -> Option<Url> {
     let override_base = env::var("CICORI_BASE_URL").ok();
-    select_with(http, logical, override_base.as_deref())
+    select_with(http, override_base.as_deref())
 }
 
-fn select_with(http: &Client, logical: &Url, override_base: Option<&str>) -> Option<Url> {
+fn select_with(http: &Client, override_base: Option<&str>) -> Option<Url> {
     let override_base = override_base.map(str::trim).filter(|value| !value.is_empty());
-    let list = candidates(logical, override_base);
-    if list.is_empty() {
-        return None;
-    }
-    select_among(http, &list).or_else(|| Some(list[0].clone()))
+    let list = candidates(override_base);
+    select_among(http, &list).or_else(|| list.into_iter().next())
 }
 
-pub fn candidates(logical: &Url, override_base: Option<&str>) -> Vec<Url> {
+fn candidates(override_base: Option<&str>) -> Vec<Url> {
     if let Some(value) = override_base {
         return parse_origin(value).into_iter().collect();
     }
-    let mut list: Vec<Url> = DEFAULT_SEEDS.iter().filter_map(|seed| parse_origin(seed)).collect();
-    if !list.contains(logical) {
-        list.push(logical.clone());
-    }
-    list
+    DEFAULT_SEEDS.iter().filter_map(|seed| parse_origin(seed)).collect()
 }
 
 fn parse_origin(value: &str) -> Option<Url> {
@@ -235,28 +228,21 @@ mod tests {
     fn falls_back_to_the_first_candidate_when_health_is_unavailable() {
         // An older server without /cgi/tunnel/health is still worth one attempt, exactly like the Router keeping candidates[0].
         let candidate = server(404, false, false);
-        let logical = address("https://ai.cicori.com");
-        let winner = select_with(&client(), &logical, Some(candidate.as_str())).unwrap();
+        let winner = select_with(&client(), Some(candidate.as_str())).unwrap();
         assert_eq!(winner, candidate);
     }
 
     #[test]
     fn override_replaces_the_whole_list() {
-        let logical = address("https://ai.cicori.com");
         let local = address("http://127.0.0.1:28791");
-        assert_eq!(candidates(&logical, Some("http://127.0.0.1:28791/")), [local]);
-        let unparsable = candidates(&logical, Some("http://192.0.2.10"));
+        assert_eq!(candidates(Some("http://127.0.0.1:28791/")), [local]);
+        let unparsable = candidates(Some("http://192.0.2.10"));
         assert!(unparsable.is_empty(), "an insecure override must never fall back to production");
     }
 
     #[test]
-    fn default_list_holds_the_embedded_seeds_and_the_logical_origin() {
-        let logical = address("https://ai.cicori.com");
-        let list = candidates(&logical, None);
-        assert!(!list.is_empty());
-        assert!(list.iter().all(|url| url.scheme() == "https"));
-        assert!(list.contains(&logical));
-        assert!(list.iter().all(|url| url.path() == "/" && url.query().is_none() && url.fragment().is_none()));
+    fn report_credentials_only_go_to_control_panels() {
+        assert_eq!(candidates(None), [address("https://ai.cicori.com"), address("https://ai.cubegarden.cn")]);
     }
 
     #[test]

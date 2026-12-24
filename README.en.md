@@ -32,9 +32,12 @@ Desktop asks before taking over an incompatible CLI daemon. Takeover interrupts 
 
 ## Development
 
-Requires [Bun](https://bun.sh).
+Requires [Bun](https://bun.sh). Check out [Coda](https://github.com/CicoriOS/coda) and the [shared catalogs](https://github.com/CicoriOS/i18n) into `../coda` and `../i18n`. Remote control uses the Edge endpoints supplied by Coda 1.2.0. Update older local cores in Settings first.
 
 ```sh
+bun --cwd ../i18n install --frozen-lockfile
+bun --cwd ../i18n run build
+bun --cwd ../coda install --frozen-lockfile
 bun install
 bun run desktop            # Vite (hot reload) + an Electron window, using the in-memory demo backend
 bun --bun run test         # tests

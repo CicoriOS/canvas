@@ -1,7 +1,7 @@
 {
   "name": "@cicori/canvas",
   "productName": "Cicori Canvas",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "type": "module",
@@ -17,6 +17,7 @@
     "build:connect": "vite build --mode connect",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
+    "test:rs": "cargo test --locked --manifest-path crash-reporter/Cargo.toml",
     "build:desktop": "vite build --mode desktop --base=./",
     "dist:linux": "bun run build:crash-reporter && bun run build:desktop && electron-builder --linux AppImage --x64 --publish never",
     "dist:linux:whale": "bun scripts/build-whale-appimage.mjs",
@@ -28,6 +29,7 @@
     "e2e:desktop": "bun run build:desktop && xvfb-run -a electron test/e2e/main.mjs --no-sandbox"
   },
   "devDependencies": {
+    "@cicorios/i18n": "link:../i18n",
     "@resvg/resvg-wasm": "2.6.2",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",
@@ -45,7 +47,6 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "@cicorios/i18n": "0.1.0",
     "@fontsource-variable/noto-sans-sc": "^5.3.1",
     "@jsquash/jpeg": "^1.6.0",
     "cn-fontsource-975-maru-sc-regular": "^1.0.1",

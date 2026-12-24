@@ -1,4 +1,4 @@
-use crate::{collector::Context, routes, uploader::Failure};
+use crate::{collector::Context, routes, uploader::{Failure, api_error_code}};
 use reqwest::{StatusCode, Url, blocking::Client};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -82,14 +82,13 @@ pub fn credential(context: &Context, http: &Client, failed: Option<&str>) -> Res
     }
 
     // The credential's base is the logical origin; the refresh must leave through a candidate this network can reach.
-    let origin = routes::select(http, &current.base).ok_or(REFRESH_FAILED)?;
+    let origin = routes::select(http).ok_or(REFRESH_FAILED)?;
     let response = http.post(origin.join("/cgi/client/auth/token").expect("absolute API path"))
         .timeout(Duration::from_secs(15))
         .json(&json!({ "grant_type": "refresh_token", "refresh_token": refresh }))
         .send().map_err(|_| REFRESH_FAILED)?;
-    if matches!(response.status(), StatusCode::UNAUTHORIZED | StatusCode::FORBIDDEN) {
-        fs::remove_file(&path).map_err(|_| LOCKED)?;
-        return Err(SIGN_IN);
+    if !response.status().is_success() {
+        return Err(refresh_failure(response.status(), response, &path));
     }
     #[derive(Deserialize)]
     struct Rotated {
@@ -101,8 +100,7 @@ pub fn credential(context: &Context, http: &Client, failed: Option<&str>) -> Res
         device_id: Option<u64>,
         device_name: Option<String>,
     }
-    let rotated: Rotated = response.error_for_status().and_then(reqwest::blocking::Response::json)
-        .map_err(|_| REFRESH_FAILED)?;
+    let rotated: Rotated = response.json().map_err(|_| REFRESH_FAILED)?;
     if !rotated.refresh_token.starts_with("cgr_") || rotated.refresh_token.len() <= 4 || rotated.expires_in == 0 {
         return Err(REFRESH_FAILED);
     }
@@ -119,6 +117,16 @@ pub fn credential(context: &Context, http: &Client, failed: Option<&str>) -> Res
     tmp.write_all(b"\n").and_then(|()| tmp.as_file().sync_all()).map_err(|_| LOCKED)?;
     tmp.persist(path).map_err(|_| LOCKED)?;
     Ok(next)
+}
+
+fn refresh_failure(status: StatusCode, body: impl io::Read, path: &Path) -> Failure {
+    // A proxy denial is not proof that the shared Coda login was revoked.
+    if status == StatusCode::UNAUTHORIZED
+        && matches!(api_error_code(body).as_deref(), Some("invalid_refresh_token" | "refresh_token_reused"))
+    {
+        return if fs::remove_file(path).is_ok() { SIGN_IN } else { LOCKED };
+    }
+    REFRESH_FAILED
 }
 
 async fn probe_daemon(dir: &Path, failed: Option<&str>) -> Result<Option<Credential>, Failure> {
@@ -303,4 +311,31 @@ pub fn process_alive(pid: u32) -> bool {
 
 fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_confirmed_revocation_removes_the_shared_login() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("credentials.json");
+        let invalid = r#"{"error":{"code":"invalid_refresh_token"}}"#;
+        for (status, body, revoked) in [
+            (StatusCode::FORBIDDEN, invalid, false),
+            (StatusCode::UNAUTHORIZED, "<html>blocked</html>", false),
+            (StatusCode::UNAUTHORIZED, r#"{"error":{"code":"unauthorized"}}"#, false),
+            (StatusCode::UNAUTHORIZED, invalid, true),
+            (StatusCode::UNAUTHORIZED, r#"{"error":{"code":"refresh_token_reused"}}"#, true),
+        ] {
+            fs::write(&path, b"login").unwrap();
+            refresh_failure(status, body.as_bytes(), &path);
+            if revoked {
+                assert_eq!(fs::read(&path).unwrap_err().kind(), io::ErrorKind::NotFound);
+            } else {
+                assert_eq!(fs::read(&path).unwrap(), b"login");
+            }
+        }
+    }
 }

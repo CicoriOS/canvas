@@ -102,7 +102,15 @@ struct Presigned {
     report_id: String,
     upload_url: Url,
     expires_at: DateTime<Utc>,
+    submit_expires_at: DateTime<Utc>,
     required_headers: BTreeMap<String, String>,
+}
+
+struct UploadSpec<'a> {
+    report_id: Option<&'a str>,
+    size: u64,
+    sha256: &'a str,
+    content_md5: &'a str,
 }
 
 #[derive(Deserialize)]
@@ -156,7 +164,7 @@ struct Pending {
     /// The candidate this upload's presign went through; complete must return to the same server.
     origin: Url,
     route: usize,
-    presigned: Presigned,
+    report_id: String,
     uploaded: bool,
 }
 
@@ -202,30 +210,40 @@ pub fn submit(
     let mut login = auth::credential(context, &http, None)?;
     let mut refreshed = false;
 
-    if progress.pending.as_ref().is_some_and(|pending| !pending.uploaded && pending.presigned.expires_at <= Utc::now()) {
-        progress.pending = None;
-    }
-    if progress.pending.is_none() {
-        let mut origin = routes::select(&http).ok_or(PRESIGN_FAILED)?;
-        let mut route = progress.route_number(&origin);
-        let mut result = presign(http_client(), &origin, &login.access_token, package.size, &package.sha256, &trace, route);
-        if is_unauthorized(&result) {
-            login = auth::credential(context, &http, Some(&login.access_token))?;
-            refreshed = true;
-            origin = routes::select(&http).ok_or(PRESIGN_FAILED)?;
-            route = progress.route_number(&origin);
-            result = presign(http_client(), &origin, &login.access_token, package.size, &package.sha256, &trace, route);
-        }
-        progress.pending = Some(Pending { login: login.base.clone(), origin, route, presigned: result?, uploaded: false });
-    }
-    let pending = progress.pending.as_mut().expect("a signed upload");
-    if pending.login != login.base {
+    if progress.pending.as_ref().is_some_and(|pending| pending.login != login.base) {
         return Err(ACCOUNT_CHANGED);
     }
-    if !pending.uploaded {
-        upload(&http, &pending.presigned, package, &trace)?;
+    if progress.pending.as_ref().is_none_or(|pending| !pending.uploaded) {
+        let origin = progress.pending.as_ref().map(|pending| pending.origin.clone())
+            .or_else(|| routes::select(&http)).ok_or(PRESIGN_FAILED)?;
+        let route = progress.route_number(&origin);
+        let spec = UploadSpec {
+            report_id: progress.pending.as_ref().map(|pending| pending.report_id.as_str()),
+            size: package.size,
+            sha256: &package.sha256,
+            content_md5: &package.content_md5,
+        };
+        let mut result = presign(http_client(), &origin, &login.access_token, &spec, &trace, route);
+        if is_unauthorized(&result) {
+            let renewed = auth::credential(context, &http, Some(&login.access_token))?;
+            if renewed.base != login.base { return Err(ACCOUNT_CHANGED); }
+            login = renewed;
+            refreshed = true;
+            result = presign(http_client(), &origin, &login.access_token, &spec, &trace, route);
+        }
+        if result.as_ref().is_err_and(|failure| failure.code == Some("report_upload_not_found")) {
+            progress.pending = None;
+        }
+        let signed = result?;
+        // Keep only the reference if PUT fails. Retrying gets a fresh short
+        // signature for this exact package, not a second quota reservation.
+        let pending = progress.pending.insert(Pending {
+            login: login.base.clone(), origin, route, report_id: signed.report_id, uploaded: false,
+        });
+        upload(&http, signed.upload_url, signed.required_headers, package, &trace)?;
         pending.uploaded = true;
     }
+    let pending = progress.pending.as_ref().expect("an uploaded report");
 
     let body = if note.trim().is_empty() {
         lang.pick("Cicori Canvas 非正常退出。诊断包已附于工单。", "Cicori Canvas exited unexpectedly. Diagnostics are attached.").to_owned()
@@ -246,9 +264,8 @@ pub fn submit(
         // The report record was created through `pending.origin`; complete must reach that same server.
         result = complete(&http, pending, &login.access_token, &ticket, &trace);
     }
-    if result.as_ref().is_err_and(|failure| failure.status == Some(StatusCode::NOT_FOUND)) {
+    if result.as_ref().is_err_and(|failure| failure.code == Some("report_upload_not_found")) {
         progress.pending = None;
-        return Err(UPLOAD_EXPIRED);
     }
     result
 }
@@ -261,38 +278,42 @@ fn presign(
     builder: ClientBuilder,
     origin: &Url,
     access_token: &str,
-    size: u64,
-    sha256: &str,
+    spec: &UploadSpec<'_>,
     trace: &Trace,
     route: usize,
 ) -> Result<Presigned, Failure> {
     let http = presign_client(builder).map_err(|_| PRESIGN_FAILED)?;
+    let stage = if spec.report_id.is_some() { "renew" } else { "presign" };
     let proof = pow::solve(&http, origin, |status| trace.record("challenge", Some(route), status, None))?;
     let response = http.post(origin.join("/cgi/client/reports/presign").expect("absolute API path"))
         .bearer_auth(access_token)
         .json(&json!({
             "report_type": "crash",
-            "size_bytes": size,
-            "sha256": sha256,
+            "report_id": spec.report_id,
+            "size_bytes": spec.size,
+            "sha256": spec.sha256,
+            "content_md5": spec.content_md5,
             "risk": proof,
         }))
         .send();
     let Ok(response) = response else {
-        trace.record("presign", Some(route), None, None);
+        trace.record(stage, Some(route), None, None);
         return Err(PRESIGN_FAILED);
     };
     let status = response.status();
     if !status.is_success() {
         let failure = presign_failure(status, response);
-        trace.record("presign", Some(route), Some(status), failure.code);
+        trace.record(stage, Some(route), Some(status), failure.code);
         return Err(failure);
     }
-    trace.record("presign", Some(route), Some(status), None);
+    trace.record(stage, Some(route), Some(status), None);
     let signed: Presigned = response.json().map_err(|_| INVALID_REPLY)?;
     if signed.report_id.is_empty()
         || signed.report_id.len() > 128
+        || spec.report_id.is_some_and(|id| id != signed.report_id)
+        || signed.expires_at <= Utc::now() || signed.submit_expires_at <= Utc::now()
         || !signed.report_id.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_'))
-        || !routes::trusted_transport(&signed.upload_url)
+        || !routes::trusted_transport(&signed.upload_url) || signed.upload_url.fragment().is_some()
     {
         return Err(INVALID_REPLY);
     }
@@ -313,8 +334,10 @@ pub fn api_error_code(body: impl Read) -> Option<String> {
 
 fn presign_failure(status: StatusCode, body: impl Read) -> Failure {
     // Only interpret known codes on their expected statuses; never display server-provided text.
-    let failure = if matches!(status, StatusCode::BAD_REQUEST | StatusCode::FORBIDDEN) {
+    let failure = if matches!(status, StatusCode::BAD_REQUEST | StatusCode::FORBIDDEN | StatusCode::NOT_FOUND) {
         match (status, api_error_code(body).as_deref()) {
+            (StatusCode::NOT_FOUND, Some("report_upload_not_found")) =>
+                Failure { code: Some("report_upload_not_found"), ..UPLOAD_EXPIRED },
             (StatusCode::BAD_REQUEST, Some("invalid_risk_proof")) => INVALID_RISK_PROOF,
             (StatusCode::FORBIDDEN, Some("crash_report_desktop_only")) => DESKTOP_REQUIRED,
             _ => PRESIGN_FAILED,
@@ -325,17 +348,38 @@ fn presign_failure(status: StatusCode, body: impl Read) -> Failure {
     failure.with_status(status)
 }
 
-fn upload(http: &Client, signed: &Presigned, package: &Package, trace: &Trace) -> Result<(), Failure> {
-    let mut headers = HeaderMap::with_capacity(signed.required_headers.len());
-    for (name, value) in &signed.required_headers {
+fn upload_headers(
+    signed: &BTreeMap<String, String>, size: u64, sha256: &str, md5: &str,
+) -> Result<HeaderMap, Failure> {
+    let mut headers = HeaderMap::with_capacity(3);
+    for (name, value) in signed {
         let name = HeaderName::from_bytes(name.as_bytes()).map_err(|_| INVALID_REPLY)?;
-        if !matches!(name.as_str(), "content-type" | "content-length" | "x-amz-checksum-sha256") {
+        let valid = match name.as_str() {
+            "content-type" => value == "application/gzip",
+            "content-length" => value == itoa::Buffer::new().format(size),
+            "x-amz-checksum-sha256" => value == sha256,
+            "content-md5" => value == md5,
+            _ => false,
+        };
+        if !valid || headers.contains_key(&name) {
             return Err(INVALID_REPLY);
         }
         headers.insert(name, HeaderValue::from_str(value).map_err(|_| INVALID_REPLY)?);
     }
+    if !headers.contains_key("content-type") || !headers.contains_key("content-length")
+        || headers.contains_key("content-md5") == headers.contains_key("x-amz-checksum-sha256")
+    {
+        return Err(INVALID_REPLY);
+    }
+    Ok(headers)
+}
+
+fn upload(
+    http: &Client, url: Url, signed: BTreeMap<String, String>, package: &Package, trace: &Trace,
+) -> Result<(), Failure> {
+    let headers = upload_headers(&signed, package.size, &package.checksum_sha256, &package.content_md5)?;
     let data = package.open().map_err(|_| PUT_FAILED)?;
-    let response = http.put(signed.upload_url.clone())
+    let response = http.put(url)
         .timeout(Duration::from_secs(150))
         .headers(headers)
         .body(Body::sized(data, package.size))
@@ -347,14 +391,31 @@ fn upload(http: &Client, signed: &Presigned, package: &Package, trace: &Trace) -
 }
 
 fn complete(http: &Client, pending: &Pending, access_token: &str, ticket: &Value, trace: &Trace) -> Result<String, Failure> {
-    let id = &pending.presigned.report_id;
+    let id = &pending.report_id;
     let response = http.post(pending.origin.join(&format!("/cgi/client/reports/{id}/complete")).expect("validated report ID"))
         .bearer_auth(access_token)
         .json(ticket)
         .send();
-    trace.record("complete", Some(pending.route), response.as_ref().ok().map(Response::status), None);
-    let response = response.map_err(|_| COMPLETE_FAILED)?;
-    let receipt: Receipt = checked(response, COMPLETE_FAILED)?.json().map_err(|_| INVALID_REPLY)?;
+    let response = response.map_err(|_| {
+        trace.record("complete", Some(pending.route), None, None);
+        COMPLETE_FAILED
+    })?;
+    let status = response.status();
+    if !status.is_success() {
+        let (stage, failure) = match (status, api_error_code(response).as_deref()) {
+            (StatusCode::NOT_FOUND, Some("report_upload_not_found")) =>
+                ("complete", Failure { code: Some("report_upload_not_found"), ..UPLOAD_EXPIRED }),
+            (StatusCode::CONFLICT, Some("report_upload_unverified")) =>
+                ("verification", Failure { code: Some("report_upload_unverified"), ..COMPLETE_FAILED }),
+            (StatusCode::SERVICE_UNAVAILABLE, Some("report_verification_unavailable")) =>
+                ("verification", Failure { code: Some("report_verification_unavailable"), ..COMPLETE_FAILED }),
+            _ => ("complete", COMPLETE_FAILED),
+        };
+        trace.record(stage, Some(pending.route), Some(status), failure.code);
+        return Err(failure.with_status(status));
+    }
+    trace.record("complete", Some(pending.route), Some(status), None);
+    let receipt: Receipt = response.json().map_err(|_| INVALID_REPLY)?;
     if receipt.ticket_no.trim().is_empty() {
         return Err(INVALID_REPLY);
     }
@@ -420,6 +481,25 @@ mod tests {
     }
 
     #[test]
+    fn signed_put_must_match_exactly_one_local_checksum() {
+        let mut headers = BTreeMap::from([
+            ("Content-Type".into(), "application/gzip".into()),
+            ("Content-Length".into(), "123".into()),
+            ("Content-MD5".into(), "md5".into()),
+        ]);
+        assert!(upload_headers(&headers, 123, "sha", "md5").is_ok());
+        assert!(upload_headers(&headers, 123, "sha", "wrong").is_err());
+        headers.insert("x-amz-checksum-sha256".into(), "sha".into());
+        assert!(upload_headers(&headers, 123, "sha", "md5").is_err());
+        headers.remove("Content-MD5");
+        assert!(upload_headers(&headers, 123, "sha", "md5").is_ok());
+        assert!(upload_headers(&headers, 123, "wrong", "md5").is_err());
+        assert!(upload_headers(&headers, 124, "sha", "md5").is_err());
+        headers.insert("Authorization".into(), "extra".into());
+        assert!(upload_headers(&headers, 123, "sha", "md5").is_err());
+    }
+
+    #[test]
     fn presign_pair_never_uses_a_second_connection() {
         #[derive(Clone, Copy, Debug, PartialEq, Eq)]
         enum End {
@@ -444,11 +524,14 @@ mod tests {
                     assert_eq!(body["risk"]["challenge"], "bound");
                     assert_eq!(body["risk"]["nonce"], "0");
                     assert_eq!(body["size_bytes"], 123);
+                    assert_eq!(body["content_md5"], "kAFQmDzST7DWlj99KOF/cg==");
+                    assert_eq!(body["report_id"], "report");
                     if end == End::Success {
                         let reply = json!({
                             "report_id": "report",
                             "upload_url": "https://objects.example.test/upload",
                             "expires_at": expires_at,
+                            "submit_expires_at": expires_at + chrono::TimeDelta::minutes(30),
                             "required_headers": {},
                         }).to_string();
                         write!(request.get_mut(), "HTTP/1.1 201 Created\r\nContent-Length: {}\r\n\r\n{reply}", reply.len()).unwrap();
@@ -459,7 +542,9 @@ mod tests {
 
             let result = presign(
                 http_client().no_proxy().timeout(Duration::from_secs(1)),
-                &origin, "test", 123, "hash", &Trace(None), 1,
+                &origin, "test", &UploadSpec {
+                    report_id: Some("report"), size: 123, sha256: "hash", content_md5: "kAFQmDzST7DWlj99KOF/cg==",
+                }, &Trace(None), 1,
             );
             let listener = server.join().unwrap();
             assert!(

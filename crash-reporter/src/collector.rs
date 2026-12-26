@@ -1,4 +1,6 @@
+use base64::{Engine, engine::general_purpose::STANDARD};
 use flate2::{Compression, write::GzEncoder};
+use md5::Md5;
 use regex::{Regex, bytes::Regex as BytesRegex};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -56,6 +58,8 @@ pub struct Package {
     file: File,
     pub size: u64,
     pub sha256: String,
+    pub checksum_sha256: String,
+    pub content_md5: String,
     pub items: Vec<Item>,
     pub trimmed: bool,
 }
@@ -199,12 +203,22 @@ pub fn collect(context: &Context) -> io::Result<Package> {
         return Err(io::Error::new(io::ErrorKind::InvalidData, "crash package too large"));
     }
     let mut hasher = Sha256::new();
+    let mut md5 = Md5::new();
+    let mut buffer = [0; 32 * 1024];
     file.rewind()?;
-    io::copy(&mut file, &mut hasher)?;
+    loop {
+        let count = file.read(&mut buffer)?;
+        if count == 0 { break; }
+        hasher.update(&buffer[..count]);
+        md5.update(&buffer[..count]);
+    }
+    let digest = hasher.finalize();
     Ok(Package {
         file,
         size,
-        sha256: format!("{:x}", hasher.finalize()),
+        sha256: format!("{digest:x}"),
+        checksum_sha256: STANDARD.encode(digest),
+        content_md5: STANDARD.encode(md5.finalize()),
         items: essential.into_iter().chain(logs).map(|item| item.manifest(&dump_preview)).collect(),
         trimmed,
     })

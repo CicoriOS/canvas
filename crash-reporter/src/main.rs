@@ -200,10 +200,7 @@ impl CrashReporter {
                 Mode::Invalid => return iced::exit(),
             },
             Message::UploadAndRestart if !self.busy && !self.collecting => match &self.mode {
-                Mode::Preview => self.status_hint = Some(lang.pick(
-                    "预览模式：开始打包、求解 PoW 并直传 R2…",
-                    "Preview: packing, solving PoW, and uploading to R2…",
-                ).into()),
+                Mode::Preview => self.status_hint = Some(lang.pick("正在验证并上传诊断包…", "Verifying and uploading diagnostics…").into()),
                 Mode::Real(..) if self.receipt.is_some() => return self.restart(),
                 Mode::Real(context, _) => {
                     let Some(package) = &self.package else { return self.collect() };

@@ -349,7 +349,7 @@ fn presign_failure(status: StatusCode, body: impl Read) -> Failure {
 }
 
 fn upload_headers(
-    signed: &BTreeMap<String, String>, size: u64, sha256: &str, md5: &str,
+    signed: &BTreeMap<String, String>, size: u64, md5: &str,
 ) -> Result<HeaderMap, Failure> {
     let mut headers = HeaderMap::with_capacity(3);
     for (name, value) in signed {
@@ -357,7 +357,6 @@ fn upload_headers(
         let valid = match name.as_str() {
             "content-type" => value == "application/gzip",
             "content-length" => value == itoa::Buffer::new().format(size),
-            "x-amz-checksum-sha256" => value == sha256,
             "content-md5" => value == md5,
             _ => false,
         };
@@ -367,7 +366,7 @@ fn upload_headers(
         headers.insert(name, HeaderValue::from_str(value).map_err(|_| INVALID_REPLY)?);
     }
     if !headers.contains_key("content-type") || !headers.contains_key("content-length")
-        || headers.contains_key("content-md5") == headers.contains_key("x-amz-checksum-sha256")
+        || !headers.contains_key("content-md5")
     {
         return Err(INVALID_REPLY);
     }
@@ -377,7 +376,7 @@ fn upload_headers(
 fn upload(
     http: &Client, url: Url, signed: BTreeMap<String, String>, package: &Package, trace: &Trace,
 ) -> Result<(), Failure> {
-    let headers = upload_headers(&signed, package.size, &package.checksum_sha256, &package.content_md5)?;
+    let headers = upload_headers(&signed, package.size, &package.content_md5)?;
     let data = package.open().map_err(|_| PUT_FAILED)?;
     let response = http.put(url)
         .timeout(Duration::from_secs(150))
@@ -481,22 +480,23 @@ mod tests {
     }
 
     #[test]
-    fn signed_put_must_match_exactly_one_local_checksum() {
+    fn signed_put_must_match_local_md5() {
         let mut headers = BTreeMap::from([
             ("Content-Type".into(), "application/gzip".into()),
             ("Content-Length".into(), "123".into()),
             ("Content-MD5".into(), "md5".into()),
         ]);
-        assert!(upload_headers(&headers, 123, "sha", "md5").is_ok());
-        assert!(upload_headers(&headers, 123, "sha", "wrong").is_err());
+        assert!(upload_headers(&headers, 123, "md5").is_ok());
+        assert!(upload_headers(&headers, 123, "wrong").is_err());
+        assert!(upload_headers(&headers, 124, "md5").is_err());
         headers.insert("x-amz-checksum-sha256".into(), "sha".into());
-        assert!(upload_headers(&headers, 123, "sha", "md5").is_err());
+        assert!(upload_headers(&headers, 123, "md5").is_err());
         headers.remove("Content-MD5");
-        assert!(upload_headers(&headers, 123, "sha", "md5").is_ok());
-        assert!(upload_headers(&headers, 123, "wrong", "md5").is_err());
-        assert!(upload_headers(&headers, 124, "sha", "md5").is_err());
+        assert!(upload_headers(&headers, 123, "md5").is_err());
+        headers.remove("x-amz-checksum-sha256");
+        headers.insert("Content-MD5".into(), "md5".into());
         headers.insert("Authorization".into(), "extra".into());
-        assert!(upload_headers(&headers, 123, "sha", "md5").is_err());
+        assert!(upload_headers(&headers, 123, "md5").is_err());
     }
 
     #[test]

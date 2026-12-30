@@ -1,5 +1,9 @@
 # AGENTS.md
 
+## 国际化纪律（强制）
+
+所有需要国际化的用户界面文案统一在 `../i18n` 维护，产品仓只通过 `@cicorios/i18n` 引用共享词条并负责界面适配。禁止在产品仓新增或维护本地词典、内联多语文案、按语言分支拼句或手写翻译补丁。新增或修改词条须同批更新简体中文、英文及该命名空间支持的其他语言，保持键与占位符一致，在 `../i18n` 执行 `bun run check`。适用范围及品牌、用户内容等例外遵循 `../i18n/AGENTS.md`。
+
 ## 本仓库
 
 本仓库是 Cicori Canvas 客户端。`main` 承接 `next` 的独立历史：目前实现为 Vite + React + TypeScript 的 Web SPA，源码位于 `src/`，不再内置旧版 ompweb。`legacy` 保留旧版基于 ompweb 的 Electron 实现。
